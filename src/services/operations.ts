@@ -78,9 +78,13 @@ export async function changeOperation(db:IDBPDatabase<AppSchema>,command:({kind:
  }
  const restoredReplacements=command.kind==='undo'&&entry?.operationType!=='cancel-alarm-off'&&entry?.operationType!=='cancel-vacation'?ops.filter(o=>entry?.replacedOperationIds?.includes(o.id)&&o.status==='reverted'&&o.replacedBy===op.id):[];
  const restore=command.kind==='undo'&&entry?.operationType!=='cancel-alarm-off'&&entry?.operationType!=='cancel-vacation'?[...ops.filter(o=>o.status==='invalidated'&&o.invalidatedByOperationId===op.id),...restoredReplacements].map(o=>({...o,status:'active' as const,invalidatedByOperationId:undefined,invalidationReason:undefined,replacedBy:undefined})):[];
+ const invalidatedDsoa=command.kind==='undo'&&op.type==='rota-swap'?ops.filter(o=>
+  isActive(o)&&o.type==='dsoa'&&o.source==='CR'&&o.date===op.newRotaOffDate&&
+  !restore.some(restored=>restored.type==='rota-swap'&&restored.newRotaOffDate===o.date)):[];
  const invalidated=command.kind==='undo'&&['dsoa','special-duty','change-duty','rota-swap','vacation'].includes(op.type)?ops.filter(o=>{
   if(!isActive(o)||restore.some(x=>x.id===o.id)||!('date' in o)||!affectedDates(op).includes(o.date))return false;
-  if(o.type==='time-off')return !nextParentExists(o,profile,ops,op,restore);
+  if(invalidatedDsoa.some(dsoa=>dsoa.id===o.id))return true;
+  if(o.type==='time-off')return invalidatedDsoa.some(dsoa=>dsoa.id===o.parentWorkItemId)||!nextParentExists(o,profile,ops,op,restore);
   if(o.type!=='vacation')return false;
   const remaining=ops.filter(existing=>existing.id!==op.id&&existing.id!==o.id&&!restore.some(r=>r.id===existing.id));
   return resolver.conflicts(o,profile,[...remaining,op,...restore],false).some(c=>!c.currentModification);

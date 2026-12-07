@@ -27,7 +27,7 @@ export interface RotaSwap extends Operation {type:'rota-swap';rotaSlot:'primary'
 export type AlarmDay='same-day'|'next-day';
 export type WorkAlarm={mode:'unconfigured'}|{mode:'existing-alarm';alarmIds:string[];day?:AlarmDay}|{mode:'custom';config:AlarmConfig;day?:AlarmDay};
 export interface SpecialDuty extends Operation {type:'special-duty';date:DateKey;endDate?:DateKey;pattern?:'continuous'|'daily';startTime?:string;endTime?:string;endNextDay?:boolean;dutyType?:string;recordUnit?:'days'|'hours';note?:string;alarm:WorkAlarm}
-export type DsoaSource='正 R'|'First Off'|'Second Off';
+export type DsoaSource='正 R'|'CR'|'First Off'|'Second Off';
 export interface Dsoa extends Operation {type:'dsoa';date:DateKey;source:DsoaSource;startTime:string;endTime:string;endNextDay:boolean;alarm?:WorkAlarm}
 export interface TimeOff extends Operation {type:'time-off';purpose?:'earn'|'use';dailyRange?:boolean;creditedMinutes?:number;date:DateKey;endDate?:DateKey;parentWorkItemId:string;startTime:string;endTime:string;startNextDay:boolean;endNextDay:boolean}
 export interface AlarmOverride extends Operation {type:'alarm-off';date:DateKey}

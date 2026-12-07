@@ -45,11 +45,12 @@ export function planModification(resolver:FinalScheduleResolver,s:OperationSnaps
   for(const other of remaining.filter(isActive)){
    if(other.type==='vacation'&&resolver.conflicts(other,s.profile,prior.filter(o=>o.id!==other.id),false).some(c=>!c.currentModification))invalidated.push(other);
   }
+  const changedShiftDates=[...affectedDates(operation),...removed.flatMap(affectedDates)];
   for(const other of remaining.filter(isActive)){
-   if(other.type!=='dsoa'||(operation.type!=='change-duty'&&operation.type!=='rota-swap')||!affectedDates(operation).includes(other.date))continue;
-   const retainsOriginalRota=operation.type==='rota-swap'&&other.date===operation.originalRotaOffDate&&
+   if(other.type!=='dsoa'||(operation.type!=='change-duty'&&operation.type!=='rota-swap')||!changedShiftDates.includes(other.date))continue;
+   const retainsLegacyXr=operation.type==='rota-swap'&&other.date===operation.originalRotaOffDate&&
     removed.some(old=>old.type==='rota-swap'&&old.originalRotaOffDate===other.date);
-   if(!retainsOriginalRota)invalidated.push(other);
+   if(!retainsLegacyXr&&resolver.conflicts(other,s.profile,prior.filter(o=>o.id!==other.id)).length)invalidated.push(other);
   }
   for(const other of remaining.filter((o):o is Extract<ManualOverride,{type:'time-off'}>=>isActive(o)&&o.type==='time-off')){
    if(invalidated.some(o=>o.id===other.parentWorkItemId)){invalidated.push(other);continue;}

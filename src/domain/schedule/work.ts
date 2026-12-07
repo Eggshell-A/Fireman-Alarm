@@ -22,10 +22,18 @@ export const dsoaAfterRotaSwapNotice='只限特殊情況或許可後';
 export function isRotaSwapOrigin(r:FinalScheduleResolution){
  return r.appliedOverrides.some(op=>op.type==='rota-swap'&&op.originalRotaOffDate===r.date);
 }
+export function isRotaSwapOff(r:FinalScheduleResolution){
+ return r.finalDutyState==='Off'&&r.appliedOverrides.some(op=>op.type==='rota-swap'&&op.newRotaOffDate===r.date);
+}
+export function hasRotaSwapDsoa(r:FinalScheduleResolution){
+ return isRotaSwapOff(r)&&r.effectiveWorkItems.some(work=>work.kind==='dsoa');
+}
 export function allowsDsoaSource(r:FinalScheduleResolution){
- const change=r.appliedOverrides.find(op=>op.type==='change-duty'||op.type==='rota-swap');
- return r.systemState==='Off'&&(!change||
-  change.type==='rota-swap'&&change.originalRotaOffDate===r.date&&r.rotaMatch.includes(change.rotaSlot));
+ return isRotaSwapOff(r)||r.systemState==='Off'&&!r.appliedOverrides.some(op=>op.type==='change-duty'||op.type==='rota-swap');
+}
+export function resolvedDsoaSource(r:FinalScheduleResolution,base:BaseScheduleResolver):DsoaSource|undefined {
+ if(isRotaSwapOff(r))return 'CR';
+ if(allowsDsoaSource(r))return classifyDsoaSource(r.date,r.team,base,r.rotaMatch,r.systemState);
 }
 export function classifyDsoaSource(date:DateKey,profileTeam:string,base:BaseScheduleResolver,rotaMatch:readonly string[],systemState:string):DsoaSource|undefined {
  if(rotaMatch.length&&systemState==='Off')return '正 R';
@@ -33,7 +41,7 @@ export function classifyDsoaSource(date:DateKey,profileTeam:string,base:BaseSche
  if(base.resolve(addDays(date,-1),profileTeam).originalState==='Duty')return 'First Off';
  if(base.resolve(addDays(date,-2),profileTeam).originalState==='Duty')return 'Second Off';
 }
-export function dsoaPresets(source:DsoaSource){return source==='正 R'?[{label:'09:00–21:00',startTime:'09:00',endTime:'21:00',endNextDay:false},{label:'09:00–翌日09:00',startTime:'09:00',endTime:'09:00',endNextDay:true},{label:'21:00–翌日09:00',startTime:'21:00',endTime:'09:00',endNextDay:true}]:source==='First Off'?[{label:'21:00–翌日09:00',startTime:'21:00',endTime:'09:00',endNextDay:true}]:[{label:'09:00–21:00',startTime:'09:00',endTime:'21:00',endNextDay:false}];}
+export function dsoaPresets(source:DsoaSource){return source==='正 R'||source==='CR'?[{label:'09:00–21:00',startTime:'09:00',endTime:'21:00',endNextDay:false},{label:'09:00–翌日09:00',startTime:'09:00',endTime:'09:00',endNextDay:true},{label:'21:00–翌日09:00',startTime:'21:00',endTime:'09:00',endNextDay:true}]:source==='First Off'?[{label:'21:00–翌日09:00',startTime:'21:00',endTime:'09:00',endNextDay:true}]:[{label:'09:00–21:00',startTime:'09:00',endTime:'21:00',endNextDay:false}];}
 export function defaultClaimTimeOff(work:WorkItem,date:DateKey,fullContinuous=false){
  const bounds=workInterval(work);
  const midnight=atHongKong(date,'00:00'),tomorrow=atHongKong(addDays(date,1),'00:00');
@@ -45,7 +53,7 @@ export function defaultClaimTimeOff(work:WorkItem,date:DateKey,fullContinuous=fa
 }
 export function defaultDsoaPreset(source:DsoaSource){
  const presets=dsoaPresets(source);
- return source==='正 R'?presets.find(p=>p.endNextDay&&p.startTime===p.endTime)!:presets[0];
+ return source==='正 R'||source==='CR'?presets.find(p=>p.endNextDay&&p.startTime===p.endTime)!:presets[0];
 }
 export function activeTimeOffs(r:FinalScheduleResolution){return r.appliedOverrides.filter((o):o is TimeOff=>o.type==='time-off'&&r.effectiveWorkItems.some(w=>w.id===o.parentWorkItemId));}
 export function timeOffPurpose(record:TimeOff){return record.purpose??'use';}

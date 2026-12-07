@@ -2,7 +2,7 @@ import {remainingWork,vacationWindow,wholeShiftVacation} from './vacation';
 import {addDays} from '../clock';
 import {parseDateKey} from '../validation/date';
 import {cycleFor,operationRuleIssues} from './cycle';
-import {allowsDsoaSource,classifyDsoaSource,interval,timeOffInterval,timeOffPurpose,sameTimeOffWork,specialDutyWork,validateTimeOffAgainstWork,workInterval} from './work';
+import {resolvedDsoaSource,interval,timeOffInterval,timeOffPurpose,sameTimeOffWork,specialDutyWork,validateTimeOffAgainstWork,workInterval} from './work';
 import type {DateKey,ManualOverride,UserProfile,FinalScheduleResolution,DutyState,DomainConflict,WorkItem,TimeOff,Vacation,SickLeave} from '../types';
 import type {BaseScheduleResolver} from './baseSchedule';
 export const isActive=(op:ManualOverride)=>op.status==='active';
@@ -58,7 +58,8 @@ export class FinalScheduleResolver {
    if(r.base.dutyTeam!==profile.team)issues.push('CR 目標必須是原本屬於自己 Watch 的當值日');
    if(r.finalDutyState!=='Duty')issues.push('CR 目標目前必須為 Final Duty，不能選擇 Rota Off 或其他休假日');
    if(r.rotaMatch.length)issues.push('CR 目標不能是原本的 Rota Off');
-   if(r.appliedOverrides.some(o=>o.type!=='alarm-off'))issues.push('CR 目標已有排班修改，請先處理衝突');
+   const crDsoa=r.appliedOverrides.find(o=>o.type==='dsoa'&&o.source==='CR');
+   if(r.appliedOverrides.some(o=>o.type!=='alarm-off'&&o.id!==crDsoa?.id&&!(o.type==='time-off'&&o.parentWorkItemId===crDsoa?.id)))issues.push('CR 目標已有排班修改，請先處理衝突');
   }catch(e){issues.push((e as Error).message);}return issues;
  }
  conflicts(op:ManualOverride,profile:UserProfile,existing:readonly ManualOverride[],enforceNewRules=true):DomainConflict[]{
@@ -95,8 +96,11 @@ export class FinalScheduleResolver {
     if(!op.dutyType?.trim())add('Special Duty 必須填寫類型');
    }else if(op.type==='dsoa'){
     const r=this.resolve(op.date,profile,active);
-    const source=classifyDsoaSource(op.date,profile.team,this.base,r.rotaMatch,r.systemState);
-    if(!source||source!==op.source||!allowsDsoaSource(r))add('DSOA 只適用於原本的正 R、First Off 或 Second Off。CD 或 CR 換來的休假日不適用。');
+    const source=resolvedDsoaSource(r,this.base);
+    // Older releases allowed 正 R DSOA on XR. Keep saved records valid during unrelated edits.
+    const existingXrDsoa=!enforceNewRules&&op.source==='正 R'&&r.appliedOverrides.some(other=>
+     other.type==='rota-swap'&&other.originalRotaOffDate===r.date&&r.rotaMatch.includes(other.rotaSlot));
+    if((!source||source!==op.source)&&!existingXrDsoa)add('DSOA 只適用於正 R、First Off、Second Off 或 CR 換到的休假日。XR 不適用。');
     interval(op.date,op.startTime,op.endTime,op.endNextDay);
    }else if(op.type==='sick-leave'){
     const day=this.resolve(op.date,profile,active.filter(x=>x.type!=='sick-leave'));

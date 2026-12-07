@@ -34,7 +34,7 @@ assert.equal(classifyDsoaSource('2027-01-03' as never,'A',baseScheduleResolver,[
 const cdOff:ManualOverride={...base,id:'cd-off',type:'change-duty',sourceDate:'2027-01-07' as never,targetDate:'2027-01-06' as never,counterpartyTeam:state('2027-01-06').base.dutyTeam};
 const crOff:ManualOverride={...base,id:'cr-off',type:'rota-swap',rotaSlot:'primary',originalRotaOffDate:'2027-01-01' as never,newRotaOffDate:'2027-01-07' as never};
 assert(resolver.conflicts({...base,type:'dsoa',date:'2027-01-07' as never,source:'First Off',startTime:'09:00',endTime:'21:00',endNextDay:false},demoProfile,[cdOff]).length);
-assert(resolver.conflicts({...base,type:'dsoa',date:'2027-01-07' as never,source:'First Off',startTime:'09:00',endTime:'21:00',endNextDay:false},demoProfile,[crOff]).length);checks.push('CD/CR-created Off cannot become a DSOA source');
+assert(resolver.conflicts({...base,type:'dsoa',date:'2027-01-07' as never,source:'First Off',startTime:'09:00',endTime:'21:00',endNextDay:false},demoProfile,[crOff]).length);checks.push('CD Off remains ineligible; CR Off cannot be classified as First Off');
 assert.equal(interval('2027-01-01' as never,'09:17','18:43',false).minutes,566);
 assert.equal(interval('2027-01-01' as never,'23:30','00:30',true).minutes,60);
 assert.throws(()=>interval('2027-01-01' as never,'09:00','09:01',true));checks.push('verified 2027 retained; projected future; DSOA sources/presets/arbitrary minutes/24h limit');

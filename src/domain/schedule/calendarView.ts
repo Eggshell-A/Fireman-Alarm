@@ -3,7 +3,7 @@ import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {AlarmConfig,DateKey,FinalScheduleResolution,ManualOverride,Note,UserProfile} from '../types';
 import type {FinalScheduleResolver} from './finalSchedule';
 import {vacationDetails,vacationPeriods} from './vacation';
-import {allowsDsoaSource,isRotaSwapOrigin} from './work';
+import {allowsDsoaSource,hasRotaSwapDsoa,isRotaSwapOrigin} from './work';
 import {parseDateKey} from '../validation/date';
 export const operationLabels:Record<ManualOverride['type'],string>={'change-duty':'CD','rota-swap':'CR','special-duty':'Special','dsoa':'DSOA','time-off':'Time-off','alarm-off':'Alarm Off',vacation:'Vacation','sick-leave':'Sick Leave'};
 export function hongKongToday(now=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);return parseDateKey(['year','month','day'].map(k=>parts.find(p=>p.type===k)!.value).join('-'));}
@@ -68,7 +68,7 @@ export function alarmDescription(r:FinalScheduleResolution,alarms:AlarmConfig[],
  }
  return {message:'一般 Duty／DSOA 鬧鐘資格',alarms:[...normalAlarms,...dsoaAlarms]};
 }
-export function reasonLabels(r:FinalScheduleResolution,p:UserProfile){return [`${r.base.dutyTeam} 隊原始當值；你的原始狀態 ${r.originalDutyState}`,r.rotaMatch.length?`命中 Rota ${matchedRotaLabels(r,p).join(' / ')}，System Off`:`沒有命中個人 Rota；System ${r.systemState}`,...r.appliedOverrides.map(o=>`${operationLabels[o.type]} · ${o.id}${o.type==='alarm-off'?'：只抑制鬧鐘，不改 Duty':''}`),`Final ${r.finalDutyState}`];}
+export function reasonLabels(r:FinalScheduleResolution,p:UserProfile){return [`${r.base.dutyTeam} 隊原始當值；你的原始狀態 ${r.originalDutyState}`,r.rotaMatch.length?`命中 Rota ${matchedRotaLabels(r,p).join(' / ')}，System Off`:`沒有命中個人 Rota；System ${r.systemState}`,...r.appliedOverrides.map(o=>`${operationLabels[o.type]} · ${o.id}${o.type==='alarm-off'?'：只抑制鬧鐘，不改 Duty':''}`),`Final ${hasRotaSwapDsoa(r)?'Duty + DSOA':r.finalDutyState}`];}
 export interface CalendarDay {date:DateKey;day:number;weekday:number;redDate:boolean;resolution?:FinalScheduleResolution;notes:Note[];customEvents?:CustomEventNote[];badges:string[];rotaCodes:string[];doubleRotaWith:DateKey[]}
 export function buildMonthView(resolver:FinalScheduleResolver,profile:UserProfile,overrides:ManualOverride[],notes:Note[],year:number,month:number,knownDates:readonly DateKey[]){
  if(!Number.isInteger(year)||year<1000||year>9999||!Number.isInteger(month)||month<1||month>12)throw new Error('年份／月份無效');

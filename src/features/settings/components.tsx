@@ -14,14 +14,21 @@ export function useConfirmation(){
  const dialog=request?<dialog ref={ref} aria-labelledby="confirmation-title" onCancel={e=>{e.preventDefault();settle(false);}}><h2 id="confirmation-title">{request.title}</h2><p>{request.message}</p><div className="actions"><button autoFocus onClick={()=>settle(false)}>取消</button><button className="danger" onClick={()=>settle(true)}>確認繼續</button></div></dialog>:null;
  return {confirm,dialog};
 }
-export interface IdentityDraft {team:string;primary:string;number:string;suffix:string}
-export const identityDraft=(p?:UserProfile):IdentityDraft=>({team:p?.team??'',primary:p?.rota?.primary??'',number:p?.rota?.secondary?.number??'',suffix:p?.rota?.secondary?.suffix??''});
-export function IdentityFields({value,onChange,step,disabled=false}:{value:IdentityDraft;onChange:(v:IdentityDraft)=>void;step?:number;disabled?:boolean}){
+export interface IdentityDraft {team:string;primary:string;suffix:string}
+export const identityDraft=(p?:UserProfile):IdentityDraft=>({team:p?.team??'',primary:p?.rota?.primary??'',suffix:p?.rota?.secondary?.suffix??''});
+type RotaNumber=UserProfile['rota']['primary'];
+export function IdentityFields({value,onChange,step,disabled=false,lockedRotaNumber}:{value:IdentityDraft;onChange:(v:IdentityDraft)=>void;step?:number;disabled?:boolean;lockedRotaNumber?:RotaNumber}){
  const dropdown=(key:keyof IdentityDraft,label:string,values:string[])=><label key={key}>{label}<select disabled={disabled} value={value[key]} onChange={e=>onChange({...value,[key]:e.target.value})}><option value="">請選擇</option>{values.map(v=><option key={v}>{v}</option>)}</select></label>;
  const numbers=Array.from({length:9},(_,i)=>String(i+1));
- return <div className="controls">{(!step||step===1)&&dropdown('team','隊別',['A','B','C'])}{(!step||step===2)&&dropdown('primary','Rota 1',numbers)}{(!step||step===3)&&<>{dropdown('number','Rota 2 數字',numbers)}{dropdown('suffix','Rota 2 字母',['A','B','C','D'])}</>}</div>;
+ return <div className="controls">{(!step||step===1)&&dropdown('team','隊別',['A','B','C'])}{(!step||step===2)&&dropdown('primary','Rota 1',numbers)}{(!step||step===3)&&<>
+  <label>Rota 2 數字（固定）<input readOnly size={10} value={lockedRotaNumber??value.primary} placeholder="先選 Rota 1"/></label>
+  {dropdown('suffix','Rota 2 字母',['A','B','C','D'])}
+ </>}</div>;
 }
-export function profileFromDraft(d:IdentityDraft,existing?:UserProfile):UserProfile{return {...existing,id:'profile',team:d.team as UserProfile['team'],rota:{primary:d.primary as UserProfile['rota']['primary'],secondary:{number:d.number as UserProfile['rota']['secondary']['number'],suffix:d.suffix as UserProfile['rota']['secondary']['suffix']}},timezone:'Asia/Hong_Kong',setupCompleted:true,tutorialCompleted:existing?.tutorialCompleted??false,theme:existing?.theme??'light'};}
+export function profileFromDraft(d:IdentityDraft,existing?:UserProfile,lockedRotaNumber?:RotaNumber):UserProfile{
+ const primary=d.primary as RotaNumber;
+ return {...existing,id:'profile',team:d.team as UserProfile['team'],rota:{primary,secondary:{number:lockedRotaNumber??primary,suffix:d.suffix as UserProfile['rota']['secondary']['suffix']}},timezone:'Asia/Hong_Kong',setupCompleted:true,tutorialCompleted:existing?.tutorialCompleted??false,theme:existing?.theme??'light'};
+}
 function AlarmRow({alarm,onSave,onTest,onDelete}:{alarm:AlarmConfig;onSave:(alarm:AlarmConfig)=>Promise<void>;onTest?:(alarm:AlarmConfig)=>void;onDelete?:(alarm:AlarmConfig)=>Promise<void>}){
  const [draft,setDraft]=useState(alarm);useEffect(()=>setDraft(alarm),[alarm]);
  return <article className="alarm-card"><div className="controls"><label>鬧鐘名稱<input value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>鬧鐘時間<input type="time" required value={draft.time} onChange={e=>setDraft({...draft,time:e.target.value})}/></label><label>內置聲音<select value={draft.ringtone.kind==='builtin'?draft.ringtone.id:''} onChange={e=>setDraft({...draft,ringtone:{kind:'builtin',id:e.target.value}})}>{draft.ringtone.kind==='system'&&<option value="">請選擇內置聲音</option>}{builtinSounds.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div><SoundPreview soundId={draft.ringtone.kind==='builtin'?draft.ringtone.id:undefined}/><div className="actions"><label className="check"><input type="checkbox" checked={alarm.enabled} onChange={e=>void onSave({...draft,enabled:e.target.checked})}/>啟用 {alarm.name}</label><label className="check"><input type="checkbox" checked={draft.vibration} onChange={e=>setDraft({...draft,vibration:e.target.checked})}/>震動</label><button onClick={()=>void onSave(draft)}>儲存鬧鐘</button>{onTest&&<button onClick={()=>onTest(draft)}>測試鬧鐘</button>}{onDelete&&<button onClick={()=>void onDelete(alarm)}>刪除鬧鐘</button>}</div></article>;

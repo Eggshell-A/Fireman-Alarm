@@ -7,7 +7,7 @@ import {alarmDescription,detectDoubleRota,matchedRotaLabels,operationLabels} fro
 import {addDays,atHongKong,DUTY_START} from '../clock';
 import {hongKongToday} from './calendarView';
 import {operationRuleIssues} from './cycle';
-import {isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
+import {hasRotaSwapDsoa,isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
 import type {WorkItem} from '../types';
 import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {RuntimeRecord} from '../alarmRuntime/types';
@@ -34,7 +34,8 @@ export function dutyOccurrence(r:FinalScheduleResolution):DutyOccurrence{
  return {date:r.date,time,instant:atHongKong(r.date,time),special:!!special};
 }
 /** Only actual Final Off dates with a retained rota entitlement or a CR destination count. */
-export function actualRotaOff(r:FinalScheduleResolution){return r.finalDutyState==='Off'&&!r.effectiveWorkItems.length&&!isRotaSwapOrigin(r)&&(r.rotaMatch.length>0||r.appliedOverrides.some(o=>o.type==='rota-swap'&&o.newRotaOffDate===r.date));}
+export function countsAsOffDay(r:FinalScheduleResolution){return r.finalDutyState==='Off'&&!r.effectiveWorkItems.length;}
+export function actualRotaOff(r:FinalScheduleResolution){return countsAsOffDay(r)&&!isRotaSwapOrigin(r)&&(r.rotaMatch.length>0||r.appliedOverrides.some(o=>o.type==='rota-swap'&&o.newRotaOffDate===r.date));}
 export function getNextActualWork(days:FinalScheduleResolution[],now:number){const items=[...new Map(days.flatMap(d=>d.effectiveWorkItems).map(w=>[w.id,w])).values()].filter(w=>workInterval(w).start>now).sort((a,b)=>workInterval(a).start-workInterval(b).start||a.id.localeCompare(b.id));if(!items.length)return;const instant=workInterval(items[0]).start;return {instant,items:items.filter(w=>workInterval(w).start===instant)};}
 export function doubleRotaGroups(days:FinalScheduleResolution[]):DoubleRotaGroup[]{
  const pairs=detectDoubleRota(days),seen=new Set<DateKey>(),groups:DoubleRotaGroup[]=[];
@@ -49,7 +50,7 @@ export function statusReasons(r:FinalScheduleResolution|undefined,p:UserProfile,
  const reasons:string[]=[];
  if(r.reasons.some(reason=>reason.startsWith('rota:')))reasons.push(`原 Rota ${matchedRotaLabels(r,p).join(' / ')} 休假`);
  else reasons.push(`${r.appliedOverrides.some(o=>o.type!=='alarm-off')?'原本':''}${r.originalDutyState==='Duty'?'正常輪值':'正常休息'}`);
- for(const op of r.appliedOverrides){if(r.reasons.includes(`${op.type}:${op.id}`))reasons.push(op.type==='alarm-off'?'Alarm Off · 只抑制鬧鐘':`${operationLabels[op.type]} → ${r.finalDutyState==='Duty'?'當值':'休假'}`);}
+ for(const op of r.appliedOverrides){if(op.type!=='dsoa'&&r.reasons.includes(`${op.type}:${op.id}`))reasons.push(op.type==='alarm-off'?'Alarm Off · 只抑制鬧鐘':`${operationLabels[op.type]} → ${r.finalDutyState==='Duty'||hasRotaSwapDsoa(r)?'當值':'休假'}`);}
  if(r.effectiveWorkItems.some(w=>w.kind==='dsoa'))reasons.push('DSOA · 額外當值');
  if(groups.some(g=>g.dates.includes(r.date)))reasons.push('Double Rota · 雙 Rota');
  return reasons;
@@ -58,9 +59,11 @@ export function effectiveOperations(days:FinalScheduleResolution[],ops:ManualOve
  const byDate=new Map(days.map(r=>[r.date,r]));
  return ops.filter(o=>isActive(o)&&!o.replacedBy&&affectedDates(o).every(d=>byDate.get(d)?.appliedOverrides.some(a=>a.id===o.id)));
 }
-export function countsAsRegularDuty(day:FinalScheduleResolution){
- return day.effectiveWorkItems.some(work=>work.kind==='normalDuty')&&
-  !day.effectiveWorkItems.some(work=>work.kind==='specialDuty');
+export function countsAsDutyDay(day:FinalScheduleResolution){
+ return hasRotaSwapDsoa(day)||(
+  day.effectiveWorkItems.some(work=>work.kind==='normalDuty')&&
+  !day.effectiveWorkItems.some(work=>work.kind==='specialDuty')
+ );
 }
 
 export function countsSpecialDuty(op:Extract<ManualOverride,{type:'special-duty'}>,byDate:ReadonlyMap<string,FinalScheduleResolution>){
@@ -76,7 +79,7 @@ export function rangeScheduleSummary(days:FinalScheduleResolution[],ops:ManualOv
  const earned=timeOff.filter(o=>timeOffPurpose(o)==='earn');
  const used=timeOff.filter(o=>timeOffPurpose(o)==='use');
  const minutes=(records:typeof timeOff)=>records.reduce((total,record)=>total+countedTimeOffMinutes(record),0);
- return {dutyCount:subset.filter(countsAsRegularDuty).length,offCount:subset.filter(d=>d.finalDutyState==='Off'&&!d.effectiveWorkItems.length).length,
+ return {dutyCount:subset.filter(countsAsDutyDay).length,offCount:subset.filter(countsAsOffDay).length,
  rotaCount:subset.filter(actualRotaOff).length,doubleRotaCount:groups.filter(g=>within(g.start)).length,
  cdCount:active.filter(o=>o.type==='change-duty'&&within(o.sourceDate)&&byDate.get(o.sourceDate)?.finalDutyState==='Off').length,
  swapCount:active.filter(o=>o.type==='rota-swap'&&within(o.newRotaOffDate)&&byDate.get(o.newRotaOffDate)?.finalDutyState==='Off').length,
