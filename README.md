@@ -124,6 +124,42 @@ Repository 是內部持久化介面，不代表業務驗證已完成。後續新
 
 Setup Wizard、個人設定 UI、Rota/Double Rota 計算、Calendar、人工修改、History/Undo、Notes UI、鬧鐘與通知、完整 Demo、widget、正式部署均未實作。
 
+## PWA 鎖屏上班提醒
+
+PWA 可用 Web Push 在 iPhone 鎖屏顯示上班提醒。從 Safari 將網站加入主畫面，再從圖示開啟「設定 → 通知 → 鎖屏上班提醒」，按「開啟鎖屏提醒」並允許通知。提示受網絡、靜音及專注模式影響。原生 iPhone App 保留原有的本機排程方式。
+
+推播取用使用者已啟用的上班鬧鐘時間。App 在開啟、重新連線或儲存排班／鬧鐘變更時同步未來 28 天，需定期開啟以更新。服務只儲存通知訂閱和待發提醒的日期及時間。輪值身份、完整排班、備註和歷史留在手機。
+
+### 運行推播服務
+
+使用 Node.js 22.13 或以上。先執行 `npm ci` 和 `npm run build`，再用 `npx --no-install web-push generate-vapid-keys` 生成一對 VAPID 金鑰。保持金鑰一致，並在主機的密鑰管理設定中提供以下環境變數。
+
+| 變數 | 設定 |
+| --- | --- |
+| `PUSH_VAPID_PUBLIC_KEY`、`PUSH_VAPID_PRIVATE_KEY` | 同一對 Web Push 金鑰 |
+| `PUSH_VAPID_SUBJECT` | 可用的 `mailto:` 聯絡地址或外部 HTTPS 網址 |
+| `PUSH_DB_PATH` | 發送服務可寫入的持久 SQLite 檔案路徑，置於網頁目錄之外 |
+| `HOST`、`PORT` | 監聽地址及連接埠，預設只在本機監聽 |
+
+執行 `npm run start:web-push`。給 iPhone 使用時，在具有效憑證的 HTTPS 地址反向代理至服務。靜態網頁與 `/api/web-push/` 必須使用同一網址。發送服務需持續運行，使用單一實例和持久儲存。切勿把私鑰或 SQLite 檔案放入 `dist/` 或提交到 Git。
+
+`npm run validate:web-push` 驗證排程及服務，不會向真實手機發送通知。
+
+使用 Railway Hobby 時，建置指令為 `npm run build`，啟動指令為 `npm run start:web-push`。選用 Node.js 22.13 或以上版本，設定 `HOST=0.0.0.0`，使用平台提供的 `PORT`，將持久儲存掛載至 `/data` 並設定 `PUSH_DB_PATH=/data/web-push.sqlite`。維持單一實例及持續運行，並使用平台產生的 HTTPS 網址。部署後仍須在 iPhone 上驗證鎖屏送達。
+
+### 在 Cloudflare Workers Free 部署
+
+這個部署把網頁和推播 API 放在同一個 `workers.dev` HTTPS 網址，以 SQLite-backed Durable Objects 儲存排程，到點喚醒服務發送通知。使用者從設定開啟提醒後，可在 iPhone 鎖屏接收推播。Workers Free 有每日額度，超限時相關請求會失敗。
+
+1. 登入 Cloudflare Dashboard，於 **Workers & Pages** 啟用帳戶的 `workers.dev` 子網域。保留 **Workers Free**。
+2. 用 Node.js 22.13 或以上，在專案目錄執行 `npm ci` 和 `npx wrangler login`。在瀏覽器完成授權。
+3. 首次部署時，以自己的有效聯絡電郵取代範例，執行 `npm run cloudflare:secrets -- you@example.com`。金鑰會寫入本機的 `tmp/cloudflare-secrets.env`。更新時沿用同一份檔案，避免已訂閱的裝置需要重新訂閱。
+4. 執行 `npm run cloudflare:deploy`。Wrangler 會建置、上傳必要密鑰及建立 SQLite-backed Durable Object，並顯示 HTTPS 網址。未發佈前可用 `npm run cloudflare:check` 在本機檢查打包。
+5. 在 iPhone 用 Safari 開啟網址，選「分享 → 加入主畫面」。從主畫面開啟消防輪值，到「設定 → 通知 → 鎖屏上班提醒」按「開啟鎖屏提醒」並允許通知。私鑰留在本機及 Cloudflare 的密鑰設定。
+6. 分享前先在自己的 iPhone 設一筆幾分鐘後的上班提醒，確認畫面顯示已同步，鎖屏等候，並確認點按通知能開啟當值日期。
+
+Cloudflare 版本與 Node.js 自架版本各自維護推播訂閱。更換部署網址時，既有 PWA 的本機資料和推播訂閱不會跟隨到新網址。
+
 ## GitHub checkout
 
 Run `npm ci` and `npm run build` from the repository root. Run `npx cap sync ios` before opening the Xcode project to regenerate the native web assets. The bundled schedule and holiday JSON files are included. To regenerate the baseline via `scripts/extract-baseline.py`, supply the original rota PDF locally at `src/data/baseline/2027/source.pdf`.

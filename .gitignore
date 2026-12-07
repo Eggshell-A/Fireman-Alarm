@@ -21,3 +21,6 @@ ios/App/App/public/
 android/app/src/main/assets/public/
 docs/phase-*-validation.json
 docs/validation-output.json
+.wrangler/
+.dev.vars
+.dev.vars.*

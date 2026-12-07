@@ -17,6 +17,10 @@ export function canUndoHistory(h:HistoryEntry,ops:ManualOverride[]){
  return h.operationType==='cancel-alarm-off'||h.operationType==='cancel-vacation'?op.status==='reverted':op.status==='active';
 }
 export function sortedHistory(history:HistoryEntry[]){return [...history].sort((a,b)=>a.sequence!==undefined&&b.sequence!==undefined?b.sequence-a.sequence:b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));}
+export function historyDateSummary(dates:readonly string[]){
+ const ordered=[...new Set(dates)].sort();
+ return ordered.length<=2?ordered.join('、'):`${ordered[0]} 至 ${ordered.at(-1)}（${ordered.length} 天）`;
+}
 interface Summary {date:string;duty:string;works?:string[];alarmSuppressed:boolean;reasons:string[]}
 function parseSummary(raw:string):Summary[]{try{const v:unknown=JSON.parse(raw);return Array.isArray(v)?v.filter((r):r is Summary=>!!r&&typeof r.date==='string'&&['Duty','Off'].includes(r.duty)&&Array.isArray(r.reasons)):[];}catch{return [];}}
 export function reasonText(reason:string){

@@ -1,6 +1,8 @@
 import {customEventDisplay,type CustomEventNote} from '../../domain/schedule/customEvents';
 import {vacationDetails} from '../../domain/schedule/vacation';
 import {HistoryList} from '../records/HistoryList';
+import {canUndoHistory,historyDateSummary} from '../../domain/history';
+import {affectedDates} from '../../domain/schedule/finalSchedule';
 import {operationRuleIssues} from '../../domain/schedule/cycle';
 import {useEffect,useRef,useState} from 'react';
 import type {DomainConflict,HistoryEntry,ManualOverride,Note,OperationResult} from '../../domain/types';
@@ -9,7 +11,7 @@ import {dayActions,matchedRotaLabels,operationLabels,reasonLabels,type CalendarD
 import {builtinSounds} from '../../domain/alarms';
 import {useConfirmation} from '../settings/components';
 import {ConflictPanel} from './ModificationForm';
-import {activeTimeOffs,formatDuration,mealStatus,timeOffLabel,timeOffPurpose,timeOffSpan,countedTimeOffMinutes,workInterval,workWarningsAround} from '../../domain/schedule/work';
+import {activeTimeOffs,formatDuration,mealStatus,timeOffLabel,timeOffSpan,countedTimeOffMinutes,workInterval,workWarningsAround} from '../../domain/schedule/work';
 import {finalScheduleResolver,holidayProvider} from '../../services/schedule';
 import {getEffectiveAlarmOccurrences} from '../../domain/alarmRuntime/occurrences';
 import type {RuntimeView} from '../../services/alarmRuntime/engine';
@@ -22,15 +24,42 @@ export function DayDetail({day,snapshot,runtimeView,onBack,onAction,onCustom,onD
  const r=day.resolution;
  const alarmsPaused=snapshot.profile.globalAlarmState?.globallyPaused===true;
  const hasWork=Boolean(r?.effectiveWorkItems.length);
+ const canToggleAlarm=hasWork||r?.alarmSuppressed;
  const occurrences=r?getEffectiveAlarmOccurrences([r],snapshot.alarms,alarmsPaused):[];const history=snapshot.history.filter(h=>h.affectedDates.includes(day.date)).sort((a,b)=>(b.sequence??0)-(a.sequence??0));
  async function run(fn:()=>Promise<void|DomainConflict[]>){setBusy(true);setError('');setConflicts([]);try{const c=await fn();if(c)setConflicts(c);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ function removeOperation(operation:ManualOverride,label:string,detail?:string){
+  void run(async()=>{
+   const entry=history.find(h=>h.operationId===operation.id&&h.operationType===operation.type&&canUndoHistory(h,snapshot.overrides));
+   if(!entry)throw new Error('找不到這項修改的歷史紀錄，請重新載入後再試。');
+   const result=await onPreviewUndo?.(entry);
+   if(result&&!result.ok)return result.conflicts;
+   const preview=result?.preview;
+   const scope=historyDateSummary(preview?.affectedDates??affectedDates(operation));
+   const message=[
+    `刪除 ${scope} 的「${label}」？`,detail,
+    preview?.restoredIds.length?`會恢復 ${preview.restoredIds.length} 筆相關紀錄。`:undefined,
+    preview?.invalidatedIds.length?`會令 ${preview.invalidatedIds.length} 筆相關紀錄失效。`:undefined,
+    ...new Set(preview?.warnings)
+   ].filter(Boolean).join(' ');
+   if(await confirm(message,`刪除 ${label}`))return onUndo(entry);
+  });
+ }
+ const shiftChanges=r?.appliedOverrides.filter(op=>op.type==='change-duty'||op.type==='rota-swap')??[];
+ const sickLeaves=r?.appliedOverrides.filter(op=>op.type==='sick-leave')??[];
  return <div className="day-detail"><button onClick={onBack}>← 返回月曆</button><h1 ref={title} tabIndex={-1}>{day.date}</h1><p>星期{'日一二三四五六'[day.weekday]}{day.weekday===6?' · 星期六':day.weekday===0?' · 星期日':''}{r?.isPublicHoliday?` · 公眾假期${holidayProvider.get(day.date).holiday?.name?`：${holidayProvider.get(day.date).holiday?.name}`:''}`:''}</p>
  {r?<>
  <section><h2>實際工作與 Time-off</h2>{r.effectiveWorkItems.length?r.effectiveWorkItems.map(w=>{const offs=activeTimeOffs(r).filter(o=>o.parentWorkItemId===w.id),meal=mealStatus(w,offs);return <article key={w.id}><h3>{w.kind==='dsoa'?'DSOA':w.kind==='specialDuty'?(r.appliedOverrides.find((o):o is Extract<ManualOverride,{type:'special-duty'}>=>o.type==='special-duty'&&o.id===w.sourceOperationId)?.dutyType||'Special Duty'):'Normal Duty'}</h3>{w.kind==='specialDuty'&&onRenameSpecial&&(rename&&rename.id===w.sourceOperationId?
  <form onSubmit={e=>{e.preventDefault();void run(async()=>{await onRenameSpecial(rename.id,rename.name);setRename(undefined);});}}>
  <label>Special Duty 名稱<input value={rename.name} onChange={e=>setRename({...rename,name:e.target.value})}/></label>
  <div className="actions"><button disabled={busy||!rename.name.trim()}>儲存名稱</button><button type="button" onClick={()=>setRename(undefined)}>取消</button></div></form>
- :<button onClick={()=>{const op=r.appliedOverrides.find(o=>o.type==='special-duty'&&o.id===w.sourceOperationId);if(op?.type==='special-duty')setRename({id:op.id,name:op.dutyType??''});}}>更改 Special Duty 名稱</button>)}<p>{w.endDate?`${w.date} ${w.startTime} – ${w.endDate} ${w.endTime}`:`${w.startTime}–${w.endNextDay?'翌日':''}${w.endTime}`} · {formatDuration(workInterval(w).minutes)}</p>{w.kind==='dsoa'&&<p>來源：{r.appliedOverrides.find(o=>o.id===w.id&&o.type==='dsoa')?.type==='dsoa'?(r.appliedOverrides.find(o=>o.id===w.id) as Extract<ManualOverride,{type:'dsoa'}>).source:''}</p>}{offs.map(o=><p key={o.id}>{timeOffLabel(o)} {timeOffSpan(o)} · {formatDuration(countedTimeOffMinutes(o))} <button onClick={()=>onAction({kind:'time-off',label:`編輯 ${timeOffLabel(o)}`,operationId:o.id})}>編輯</button><button onClick={()=>void run(async()=>{const h=history.find(x=>x.operationId===o.id&&!x.reverted&&x.undoStatus!=='undone');const after=mealStatus(w,offs.filter(x=>x.id!==o.id));if(h&&await confirm(`刪除預覽：${timeOffSpan(o)}，${formatDuration(countedTimeOffMinutes(o))}。當日合計 ${offs.filter(x=>timeOffPurpose(x)===timeOffPurpose(o)).reduce((n,x)=>n+countedTimeOffMinutes(x),0)} → ${offs.filter(x=>x.id!==o.id&&timeOffPurpose(x)===timeOffPurpose(o)).reduce((n,x)=>n+countedTimeOffMinutes(x),0)} 分鐘；飯數 ${meal.eligible?'有':'無'} → ${after.eligible?'有':'無'}。`,`刪除 ${timeOffLabel(o)}`))return onUndo(h);})}>刪除</button></p>)}{meal.applicable&&!meal.eligible&&<p className="warning">今日沒有飯數</p>}</article>;}):<p>沒有實際工作項目</p>}{workWarningsAround(finalScheduleResolver,snapshot.profile,snapshot.overrides,day.date).map((w,i)=><p className="warning" key={i}>{w.message}</p>)}{r.appliedOverrides.filter(o=>o.type==='dsoa'||o.type==='special-duty').map(o=><button key={o.id} onClick={()=>void run(async()=>{const h=history.find(x=>x.operationId===o.id&&!x.reverted&&x.undoStatus!=='undone');const linked=activeTimeOffs(r).filter(t=>t.parentWorkItemId===o.id);const work=r.effectiveWorkItems.find(w=>w.sourceOperationId===o.id);if(h){const preview=await onPreviewUndo?.(h);if(preview&&!preview.ok){setConflicts(preview.conflicts);return;}const warnings=preview?.ok?preview.preview?.warnings.join('；'):'';if(await confirm(`刪除預覽：${operationLabels[o.type]} ${work?.startTime??''}–${work?.endNextDay?'翌日':''}${work?.endTime??''}；${linked.length} 段 Time-off 會失效。原始 ${r.originalDutyState}／System ${r.systemState} 與 Rota 來源會保留。${warnings||''}`,'刪除工作'))return onUndo(h);}})}>刪除 {operationLabels[o.type]}</button>)}</section>
+ :<button onClick={()=>{const op=r.appliedOverrides.find(o=>o.type==='special-duty'&&o.id===w.sourceOperationId);if(op?.type==='special-duty')setRename({id:op.id,name:op.dutyType??''});}}>更改 Special Duty 名稱</button>)}<p>{w.endDate?`${w.date} ${w.startTime} – ${w.endDate} ${w.endTime}`:`${w.startTime}–${w.endNextDay?'翌日':''}${w.endTime}`} · {formatDuration(workInterval(w).minutes)}</p>{w.kind==='dsoa'&&<p>來源：{r.appliedOverrides.find(o=>o.id===w.id&&o.type==='dsoa')?.type==='dsoa'?(r.appliedOverrides.find(o=>o.id===w.id) as Extract<ManualOverride,{type:'dsoa'}>).source:''}</p>}{offs.map(o=><p key={o.id}>{timeOffLabel(o)} {timeOffSpan(o)} · {formatDuration(countedTimeOffMinutes(o))} <button onClick={()=>onAction({kind:'time-off',label:`編輯 ${timeOffLabel(o)}`,operationId:o.id})}>編輯</button><button disabled={busy} onClick={()=>{
+   const remaining=offs.filter(x=>x.id!==o.id);
+   const after=mealStatus(w,remaining);
+   removeOperation(o,timeOffLabel(o),`${timeOffSpan(o)} · ${formatDuration(countedTimeOffMinutes(o))}。${meal.eligible!==after.eligible?(after.eligible?'會恢復飯數。':'今日沒有飯數。'):''}`);
+  }}>刪除</button></p>)}{meal.applicable&&!meal.eligible&&<p className="warning">今日沒有飯數</p>}</article>;}):<p>沒有實際工作項目</p>}{workWarningsAround(finalScheduleResolver,snapshot.profile,snapshot.overrides,day.date).map((w,i)=><p className="warning" key={i}>{w.message}</p>)}{r.appliedOverrides.filter(o=>o.type==='dsoa'||o.type==='special-duty').map(op=>{
+  const label=op.type==='dsoa'?'DSOA':'Special Duty';
+  return <button key={op.id} disabled={busy} onClick={()=>removeOperation(op,label)}>刪除 {label}</button>;
+ })}</section>
  </>:<section><h2>此年份暫未有已確認輪值資料</h2></section>}
  {!!r?.appliedOverrides.some(o=>o.type==='vacation')&&<section><h2>Vacation</h2>
  {r.appliedOverrides.map(op=>{
@@ -41,7 +70,19 @@ export function DayDetail({day,snapshot,runtimeView,onBack,onAction,onCustom,onD
   })}>刪除 Vacation</button>}</article>;
  })}
  </section>}
- {r?.appliedOverrides.some(o=>o.type==='sick-leave')&&<section><h2>Sick Leave · Duty Off</h2></section>}
+ {sickLeaves.length>0&&<section><h2>Sick Leave · Duty Off</h2>
+  {sickLeaves.map(op=><button key={op.id} disabled={busy} onClick={()=>removeOperation(op,'Sick Leave','當值和鬧鐘會按其餘安排重新計算。')}>刪除 Sick Leave</button>)}
+ </section>}
+ {shiftChanges.length>0&&<section><h2>換更紀錄</h2>
+  {shiftChanges.map(op=>{
+   const label=operationLabels[op.type];
+   const [from,to]=affectedDates(op);
+   return <article key={op.id}>
+    <p>{label} · {from} → {to}</p>
+    <button disabled={busy} onClick={()=>removeOperation(op,label)}>刪除 {label}</button>
+   </article>;
+  })}
+ </section>}
  {!!day.customEvents?.length&&<section><h2>自訂事項</h2>
   {day.customEvents.map(event=>{
    const {period,quantity}=customEventDisplay(event);
@@ -60,7 +101,7 @@ export function DayDetail({day,snapshot,runtimeView,onBack,onAction,onCustom,onD
  <section><h2>當日操作</h2><fieldset disabled={busy}><div className="actions">{r&&dayActions(r).filter(a=>a.kind!=='alarm-off').map(a=><button key={`${a.kind}-${a.slot}-${a.timeOffPurpose}`} onClick={()=>onAction(a)}>{a.label}</button>)}{onCustom&&<button onClick={()=>onCustom()}>自訂</button>}</div></fieldset></section>
  <section><h2>Notes</h2><fieldset disabled={busy}><label>當日備註<textarea value={note} onChange={e=>setNote(e.target.value)} rows={3}/></label><div className="actions"><button onClick={()=>void run(async()=>{await onSaveNote(note,noteId);setNote('');setNoteId(undefined);})}>{noteId?'儲存備註編輯':'新增備註'}</button>{noteId&&<button onClick={()=>{setNoteId(undefined);setNote('');}}>取消編輯</button>}</div>{day.notes.map((n:Note)=><article key={n.id}><p className="note-content">{n.content}</p><button onClick={()=>{setNoteId(n.id);setNote(n.content);}}>編輯備註</button><button onClick={()=>void run(async()=>{if(await confirm('刪除此條備註？排班、鬧鐘與 History 不受影響。','刪除備註')){await onDeleteNote(n.id);if(noteId===n.id){setNoteId(undefined);setNote('');}}})}>刪除備註</button></article>)}</fieldset><p className="muted">同日可有多條 Notes，不影響排班／鬧鐘，不寫入 History。</p></section>
  {r&&<section className="day-alarms">
-  <h2>當日鬧鐘{hasWork&&<span className="day-alarm-state" data-enabled={!r.alarmSuppressed}>{r.alarmSuppressed?'關閉':'開啟'}</span>}</h2>
+  <h2>當日鬧鐘{canToggleAlarm&&<span className="day-alarm-state" data-enabled={!r.alarmSuppressed}>{r.alarmSuppressed?'關閉':'開啟'}</span>}</h2>
   {alarmsPaused?<p className="muted">所有鬧鐘已暫停</p>:occurrences.length?
    <ul className="day-alarm-list">{occurrences.map(o=>{
     const status=runtimeView?.records.find(record=>record.id===o.occurrenceId)?.status??
@@ -71,7 +112,7 @@ export function DayDetail({day,snapshot,runtimeView,onBack,onAction,onCustom,onD
      <span className="muted">{sound} · {o.vibration?'有震動':'無震動'}{status&&` · ${alarmStatuses[status]}`}</span>
     </li>;
    })}</ul>:!hasWork?<p className="muted">休假日沒有鬧鐘</p>:!r.alarmSuppressed&&<p className="muted">沒有當日鬧鐘</p>}
-  {hasWork&&<button role="switch" className="day-alarm-toggle" aria-checked={!r.alarmSuppressed} aria-label="當日鬧鐘" disabled={busy}
+  {canToggleAlarm&&<button role="switch" className="day-alarm-toggle" aria-checked={!r.alarmSuppressed} aria-label="當日鬧鐘" disabled={busy}
    onClick={()=>void run(async()=>{
     if(r.alarmSuppressed){
      const op=r.appliedOverrides.find(o=>o.type==='alarm-off');

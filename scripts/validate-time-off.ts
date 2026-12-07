@@ -52,5 +52,15 @@ await db.put('overrides',special);
 assert.deepEqual(dayActions(resolver.resolve(specialDate,demoProfile,[special])).filter(a=>a.kind==='time-off').map(a=>a.timeOffPurpose),['earn','use']);
 await save({...legacy,date:specialDate,parentWorkItemId:special.id,purpose:'earn'});
 await save({...legacy,date:specialDate,parentWorkItemId:special.id,purpose:'use'});
+// Both the work boundaries and a full 24 hours are inclusive.
+const fullShift:TimeOff={...earned,id:'full-use',purpose:'use',endDate:parseDateKey('2027-01-08'),endNextDay:false};
+assert((await previewModification(db,fullShift)).ok,'09:00 to next-day 09:00 must be accepted');
+assert(!(await previewModification(db,{...fullShift,endTime:'09:01'})).ok,'ending one minute beyond Duty must fail');
+assert(!(await previewModification(db,{...fullShift,startTime:'08:59',endTime:'08:59'})).ok,'a 24-hour interval starting before Duty must fail');
+await save(fullShift);
+ops=await db.getAll('overrides');
+stats=rangeScheduleSummary([resolver.resolve(date,demoProfile,ops)],ops,date,date);
+assert.equal(stats.timeOffMinutes,1440);
+assert.equal(mealStatus(parent,ops.filter((o):o is TimeOff=>o.type==='time-off'&&o.status==='active')).eligible,false);
 db.close();
 console.log('Earned and used Time-off, overlap, meals, legacy correction and Special Duty passed');

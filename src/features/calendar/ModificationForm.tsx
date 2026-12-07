@@ -1,15 +1,17 @@
 import {vacationDetails,vacationPeriods,vacationWindow} from '../../domain/schedule/vacation';
 import {datesForYear} from '../../domain/schedule/projection';
 import {baseScheduleResolver,finalScheduleResolver} from '../../services/schedule';
-import {activeTimeOffs,defaultClaimTimeOff,defaultDsoaPreset,classifyDsoaSource,dsoaPresets,formatDuration,mealStatus,specialDutyMinutes,timeOffSpan,timeOffLabel,timeOffPurpose,countedTimeOffMinutes,workInterval} from '../../domain/schedule/work';
+import {defaultClaimTimeOff,defaultDsoaPreset,classifyDsoaSource,dsoaPresets,interval,formatDuration,specialDutyMinutes,timeOffSpan,timeOffLabel,timeOffPurpose,countedTimeOffMinutes,workInterval} from '../../domain/schedule/work';
 import {actualRotaOff} from '../../domain/schedule/dashboard';
 import {addDays} from '../../domain/clock';
+import {getEffectiveAlarmOccurrences} from '../../domain/alarmRuntime/occurrences';
+import {historyDateSummary} from '../../domain/history';
 import {cycleFor} from '../../domain/schedule/cycle';
 import {useEffect,useRef,useState} from 'react';
-import type {AlarmConfig,DateKey,DomainConflict,ManualOverride,RotaCode,Team,Vacation} from '../../domain/types';
+import type {AlarmConfig,DateKey,DomainConflict,FinalScheduleResolution,ManualOverride,RotaCode,Team,Vacation} from '../../domain/types';
 import type {CalendarSnapshot} from '../../services/calendar';
 import type {DayAction} from '../../domain/schedule/calendarView';
-import {alarmDescription,operationLabels} from '../../domain/schedule/calendarView';
+import {operationLabels} from '../../domain/schedule/calendarView';
 import type {ModificationPlan,PlanResult} from '../../domain/schedule/modification';
 import {SoundPreview} from '../alarm/SoundPreview';
 import {builtinSounds,initialWorkAlarmMode} from '../../domain/alarms';
@@ -20,18 +22,73 @@ export function Sheet({title,onClose,children}:{title:string;onClose:()=>void;ch
 }
 export function ConflictPanel({conflicts,onKeep,onReplace}:{conflicts:DomainConflict[];onKeep:()=>void;onReplace?:(ids:string[])=>void}){
  const ids=[...new Set(conflicts.flatMap(c=>c.currentModification?[c.currentModification.id]:[]))];
- return <section className="conflict-panel" role="alert"><h3>修改尚未儲存</h3>{conflicts.map((c,i)=><div key={i}><p><b>{c.dates.join('、')||'資料已變更'}</b>：{c.reason}</p><p>目前修改：{c.currentModification?`${operationLabels[c.currentModification.type]} · ${c.currentModification.id}`:'無／請重新載入'}</p><p>新修改／原操作：{c.oldModification?operationLabels[c.oldModification.type]:'此操作'}</p></div>)}<div className="actions"><button onClick={onKeep}>保留現有修改，取消新操作</button>{onReplace&&ids.length>0&&<button onClick={()=>onReplace(ids)}>預覽使用新修改取代</button>}</div><p className="muted">取代仍須通過 domain 驗證，並再次確認；不會直接覆蓋。</p></section>;
+ return <section className="conflict-panel" role="alert">
+  <h3>未能儲存修改</h3>
+  <ul>{conflicts.map((conflict,i)=><li key={i}>
+   {conflict.dates.length>0&&<strong>{historyDateSummary(conflict.dates)} · </strong>}{conflict.reason}
+   {conflict.currentModification&&`（${operationLabels[conflict.currentModification.type]}）`}
+  </li>)}</ul>
+  <div className="actions">
+   <button onClick={onKeep}>保留現有紀錄</button>
+   {onReplace&&ids.length>0&&<button onClick={()=>onReplace(ids)}>預覽取代</button>}
+  </div>
+ </section>;
 }
-export function ModificationPreview({plan,snapshot}:{plan:ModificationPlan;snapshot:CalendarSnapshot}){
+const previewAlarmTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Hong_Kong',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function previewPeriod(op:ManualOverride){
+ switch(op.type){
+  case 'change-duty':return `${op.sourceDate} → ${op.targetDate} · ${op.counterpartyTeam}隊 ${op.counterpartyName??''}`.trim();
+  case 'rota-swap':return [`${op.originalRotaOffDate} → ${op.newRotaOffDate}`,`Rota ${op.rotaSlot==='primary'?'1':'2'}`,op.counterpartyNameOrId,op.counterpartyRota].filter(Boolean).join(' · ');
+  case 'special-duty':{
+   const range=op.endDate&&op.endDate!==op.date?`${op.date} 至 ${op.endDate}`:op.date;
+   const times=op.pattern==='daily'||!op.endDate||op.endDate===op.date?
+    `${range} · ${op.pattern==='daily'?'每日 ':''}${op.startTime??'09:00'}–${op.endNextDay?'翌日 ':''}${op.endTime??'09:00'}`:
+    `${op.date} ${op.startTime} 至 ${op.endDate} ${op.endTime}`;
+   return `${times} · ${formatDuration(specialDutyMinutes(op))}`;
+  }
+  case 'dsoa':return `${op.date} · ${op.startTime}–${op.endNextDay?'翌日 ':''}${op.endTime} · ${formatDuration(interval(op.date,op.startTime,op.endTime,op.endNextDay).minutes)}`;
+  case 'time-off':return `${op.date} · ${timeOffSpan(op)}`;
+  case 'vacation':{
+   const period=vacationDetails(op);
+   return `${op.date} · ${period.label} · ${period.start}–${period.overnight?'翌日 ':''}${period.end}`;
+  }
+  default:return op.date;
+ }
+}
+function previewDuty(r:FinalScheduleResolution){
+ const kinds=[...new Set(r.effectiveWorkItems.map(w=>w.kind==='normalDuty'?'Duty':w.kind==='specialDuty'?'Special Duty':'DSOA'))];
+ return kinds.join(' + ')||'Duty Off';
+}
+export function ModificationPreview({plan}:{plan:ModificationPlan}){
  const op=plan.operation;
- return <section className="modification-preview"><h3>{op.type==='time-off'?timeOffLabel(op):operationLabels[op.type]} · 修改預覽</h3>{plan.removed.length>0&&<p className="warning">將整筆取代 {plan.removed.map(o=>`${operationLabels[o.type]}（${o.id}）`).join('、')}。包括下列其他受影響日期；舊操作與 History 會保留。</p>}
- {plan.rows.map(row=><article key={row.date}><h4>{row.date}</h4><p><b>{row.before.finalDutyState} → {row.after.finalDutyState}</b></p><p>原始 {row.before.originalDutyState} · System {row.before.systemState} · 修改後 {row.after.appliedOverrides.map(o=>operationLabels[o.type]).join(' / ')||'無人工修改'}</p><p>鬧鐘抑制：{row.before.alarmSuppressed?'On':'Off'} → {row.after.alarmSuppressed?'On':'Off'}</p><p>{alarmDescription(row.after,plan.alarms,plan.globallyPaused).message}</p>{alarmDescription(row.after,plan.alarms,plan.globallyPaused).alarms.map((a,index)=><p key={`${a.id}-${index}`}>{a.time} · {builtinSounds.find(s=>s.id===a.ringtone.id)?.name??a.ringtone.id} · 震動 {a.vibration?'On':'Off'}</p>)}</article>)}
- {op.type==='change-duty'&&<p>對方：{op.counterpartyTeam}隊 {op.counterpartyName||'（姓名未填）'}</p>}{op.type==='rota-swap'&&<p>交換 Rota {op.rotaSlot==='primary'?'1':'2'} · 對方 {op.counterpartyNameOrId||'未填'} {op.counterpartyRota??''}</p>}{op.type==='special-duty'&&<p>類型：{op.dutyType} · {op.pattern==='daily'?`${op.date} 至 ${op.endDate??op.date}，每日 ${op.startTime}–${op.endNextDay?'翌日 ':''}${op.endTime} · ${formatDuration(specialDutyMinutes(op))}`:op.endDate?`${op.date} ${op.startTime} – ${op.endDate} ${op.endTime}`:`${op.startTime??'09:00'}–${op.endNextDay?'翌日':''}${op.endTime??op.startTime??'09:00'}`} · {op.note||'無備註'}</p>}{op.type==='dsoa'&&<><p>DSOA · {op.source} · {op.startTime}–{op.endNextDay?'翌日':''}{op.endTime} · {formatDuration(workInterval({id:op.id,kind:'dsoa',date:op.date,startTime:op.startTime,endTime:op.endTime,endNextDay:op.endNextDay}).minutes)} · {op.alarm?.mode??'不設定鬧鐘'}</p>{plan.rows.some(r=>actualRotaOff(r.before)&&!actualRotaOff(r.after))&&<p className="warning">此日期將不再計入實際 Rota／Double Rota；Next Rota 會跳至下一個仍休假的 Rota 日。</p>}</>}{op.type==='time-off'&&<><p>{timeOffLabel(op)} · {timeOffSpan(op)} · {formatDuration(countedTimeOffMinutes(op))}{op.dailyRange?' · 只計每日當值時數':''}</p>{plan.rows.filter(r=>r.date===op.date).map(r=>{const before=r.before.effectiveWorkItems.find(w=>w.id===op.parentWorkItemId),after=r.after.effectiveWorkItems.find(w=>w.id===op.parentWorkItemId);return <p key={r.date}>當日 {timeOffLabel(op)} 合計：{activeTimeOffs(r.before).filter(o=>timeOffPurpose(o)===timeOffPurpose(op)).reduce((n,o)=>n+countedTimeOffMinutes(o),0)} → {activeTimeOffs(r.after).filter(o=>timeOffPurpose(o)===timeOffPurpose(op)).reduce((n,o)=>n+countedTimeOffMinutes(o),0)} 分鐘 · 飯數：{before?mealStatus(before,activeTimeOffs(r.before)).eligible?'有':'無':'不適用'} → {after?mealStatus(after,activeTimeOffs(r.after)).eligible?'有':'無':'不適用'}</p>;})}</>}
- {op.type==='vacation'&&<p>{vacationDetails(op).label} · {vacationDetails(op).start}–{vacationDetails(op).overnight?'翌日 ':''}{vacationDetails(op).end}{op.eveningAlarm&&` · 晚更鬧鐘 ${op.eveningAlarm.time}`}</p>}
- {plan.invalidated.length>0&&<p className="warning">此修改會令 {plan.invalidated.length} 筆相關 DSOA／Time-off 失效：{plan.invalidated.map(o=>`${operationLabels[o.type]} ${o.id}`).join('、')}。Undo 本操作時可按因果關係恢復。</p>}
- {plan.workContext&&<p>前一工作：{plan.workContext.previous?`${plan.workContext.previous.date} ${plan.workContext.previous.startTime}–${plan.workContext.previous.endNextDay?'翌日':''}${plan.workContext.previous.endTime}（相隔 ${plan.workContext.gapBeforeMinutes} 分鐘）`:'範圍內無'} · 下一工作：{plan.workContext.next?`${plan.workContext.next.date} ${plan.workContext.next.startTime}–${plan.workContext.next.endNextDay?'翌日':''}${plan.workContext.next.endTime}（相隔 ${plan.workContext.gapAfterMinutes} 分鐘）`:'範圍內無'}</p>}
- {plan.warnings.map((w,i)=><p className="warning" key={i}>{w.message}</p>)}
- <p>受影響日期的 Duty 數變化：{plan.dutyDelta>0?'+':''}{plan.dutyDelta}（由前後 Resolver 結果比較；非統計 Dashboard）</p><p className="muted">{op.type==='time-off'?'Time-off 不改 Duty 或鬧鐘資格。':'鬧鐘會按目前 Final Schedule 與設定重新計算；正在響的鬧鐘仍需手動停止或貪睡。'}</p></section>;
+ const label=op.type==='time-off'?timeOffLabel(op):op.type==='special-duty'?op.dutyType:operationLabels[op.type];
+ const alarmTimes=(r:FinalScheduleResolution)=>getEffectiveAlarmOccurrences([r],plan.alarms,plan.globallyPaused)
+  .map(alarm=>`${alarm.triggerDate!==r.date?'翌日 ':''}${previewAlarmTime.format(alarm.triggerDateTime)}`).join('、')||'無';
+ const changes=plan.rows.flatMap(({date,before,after})=>{
+  const previousDuty=previewDuty(before),nextDuty=previewDuty(after);
+  const previousAlarms=alarmTimes(before),nextAlarms=alarmTimes(after);
+  const details=[
+   previousDuty!==nextDuty?`${previousDuty} → ${nextDuty}`:undefined,
+   previousAlarms!==nextAlarms?`鬧鐘 ${previousAlarms} → ${nextAlarms}`:undefined
+  ].filter(Boolean);
+  return details.length?[{date,details}]:[];
+ });
+ const warnings=[...new Set(plan.warnings.map(w=>w.message))];
+ const changesList=<ul>{changes.map(({date,details})=><li key={date}>{date} · {details.join(' · ')}</li>)}</ul>;
+ const warningsList=<ul>{warnings.map(warning=><li key={warning}>{warning}</li>)}</ul>;
+ return <section className="modification-preview">
+  <h3>確認修改</h3>
+  <p><strong>{label}</strong><br/>{previewPeriod(op)}</p>
+  {op.type==='time-off'&&<p><strong>{timeOffPurpose(op)==='earn'?'賺取':'扣減'} {formatDuration(countedTimeOffMinutes(op))}</strong>{op.dailyRange?' · 按每日當值時數計算':''}</p>}
+  {op.type==='special-duty'&&op.recordUnit&&<p>統計按{op.recordUnit==='days'?'天數':'時數'}記錄</p>}
+  {op.type==='dsoa'&&plan.rows.some(r=>actualRotaOff(r.before)&&!actualRotaOff(r.after))&&<p>當日不再計入 Rota 休假。</p>}
+  {op.type==='alarm-off'&&<p>關閉當日鬧鐘。</p>}
+  {op.type==='sick-leave'&&<p>一般 Duty 和 Special Duty 改為休假，DSOA 照常。</p>}
+  {changes.length>0&&(changes.length<=2?changesList:<details><summary>查看 {changes.length} 天的排班及鬧鐘變更</summary>{changesList}</details>)}
+  {plan.removed.length>0&&<p className="warning">取代 {plan.removed.length} 筆原有紀錄。</p>}
+  {plan.invalidated.length>0&&<p className="warning">{plan.invalidated.length} 筆相關紀錄會失效。</p>}
+  {warnings.length>0&&<div className="warning">{warnings.length<=2?warningsList:<details><summary>查看 {warnings.length} 項提醒</summary>{warningsList}</details>}</div>}
+ </section>;
 }
 export function ModificationForm({date,action,snapshot,onClose,onAction,onPreview,onCommit}:{date:DateKey;action:DayAction;snapshot:CalendarSnapshot;onClose:()=>void;onAction?:(action:DayAction)=>void;onPreview:(op:ManualOverride,ids?:string[])=>Promise<PlanResult>;onCommit:(plan:ModificationPlan,claimAfterSave:boolean)=>Promise<{ok:boolean;conflicts?:DomainConflict[]}>}){
  const existing=snapshot.overrides.find(o=>o.status==='active'&&o.type===action.kind&&(action.operationId?o.id===action.operationId:o.type==='time-off'?false:o.type==='change-duty'?o.sourceDate===date:o.type==='rota-swap'?o.originalRotaOffDate===date:o.type==='special-duty'?o.date<=date&&(!o.endDate||date<=o.endDate):o.date===date));
@@ -75,10 +132,10 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
  }
  const [purpose,setPurpose]=useState(existing?.type==='time-off'?timeOffPurpose(existing):action.timeOffPurpose??'use');
  function timeDraft(work:NonNullable<typeof firstWork>,kind:typeof purpose){
-  const draft=defaultClaimTimeOff(work,date,kind==='earn');
+  const draft=defaultClaimTimeOff(work,date,true);
   const activity=dailyActivity(work);
   if(kind==='earn'&&activity?.endDate)return {...draft,endDate:activity.endNextDay?addDays(activity.endDate,1):activity.endDate,endNextDay:false};
-  return kind==='earn'?draft:{...draft,endTime:draft.startTime,endNextDay:draft.startNextDay};
+  return draft;
  }
  const [recordUnit,setRecordUnit]=useState<'days'|'hours'>(existing?.type==='special-duty'?existing.recordUnit??'days':'days');
  const specialStartDate=existing?.type==='special-duty'?existing.date:date;
@@ -107,7 +164,7 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
    const config:AlarmConfig={id:'dsoa-custom',name:`DSOA ${date}`,time,enabled:true,ringtone:{kind:'builtin',id:sound},vibration,snoozeMinutes:5,maxSnoozes:1};
    return {...common,type:'dsoa',date,source:dsoaSource,startTime:dsoaStart,endTime,endNextDay,...(alarmMode==='none'?{}:{alarm:alarmMode==='custom'?{mode:'custom' as const,config,day:alarmDay}:{mode:'existing-alarm' as const,alarmIds:alarmId?[alarmId]:[],day:alarmDay}})};
   }
-  if(action.kind==='time-off')return {...common,type:'time-off',purpose,dailyRange:purpose==='earn'&&Boolean(daily)&&dailyRange,date,parentWorkItemId:parentId,startTime:claim.startTime,endTime:claim.endTime,startNextDay:claim.startNextDay,endNextDay:claim.endNextDay,endDate:purpose==='earn'&&claim.endDate?parseDateKey(claim.endDate):undefined};
+  if(action.kind==='time-off')return {...common,type:'time-off',purpose,dailyRange:purpose==='earn'&&Boolean(daily)&&dailyRange,date,parentWorkItemId:parentId,startTime:claim.startTime,endTime:claim.endTime,startNextDay:claim.startNextDay,endNextDay:claim.endNextDay,endDate:claim.endDate?parseDateKey(claim.endDate):undefined};
   return {...common,type:'alarm-off',date};
  }
  async function preview(ids:string[]=[]){setBusy(true);setError('');try{const result=await onPreview(operation(),ids.length?ids:existing?[existing.id]:[]);if(result.ok){setPlan(result);setConflicts([]);}else{setConflicts(result.conflicts);setPlan(undefined);}}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
@@ -115,7 +172,7 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
  const cdChoices=[addDays(date,-1),addDays(date,1)].flatMap(d=>{try{return [{date:d,team:finalScheduleResolver.resolve(d,snapshot.profile).base.dutyTeam}];}catch{return [];}});
  const cycle=cycleFor(date);const crChoices=action.kind==='rota-swap'?[...new Set([Number(cycle.start.slice(0,4)),Number(cycle.end.slice(0,4))])].flatMap(datesForYear).filter(d=>d>=cycle.start&&d<=cycle.end&&!finalScheduleResolver.crTargetIssues(date,d,snapshot.profile,snapshot.overrides.filter(o=>o.id!==existing?.id)).length).map(date=>({date})):[];
  const slotLabel=action.slot==='primary'?snapshot.profile.rota.primary:`${snapshot.profile.rota.secondary.number}${snapshot.profile.rota.secondary.suffix}`;
- return <Sheet title={action.label} onClose={()=>{if(!busy)onClose();}}><fieldset disabled={busy}>{plan?<><ModificationPreview plan={plan} snapshot={snapshot}/>{claimAfterSave&&<p>儲存後會開啟 Claim Time-off，確認時段後才記入賺取紀錄。</p>}<div className="actions"><button onClick={()=>setPlan(undefined)}>返回修改</button><button className="primary" onClick={()=>void save()}>確認儲存{plan.replaceIds.length?'並取代':''}</button></div></>:<><p>原日期：<b>{existing?.type==='special-duty'?existing.date:date}</b></p>
+ return <Sheet title={action.label} onClose={()=>{if(!busy)onClose();}}><fieldset disabled={busy}>{plan?<><ModificationPreview plan={plan}/>{claimAfterSave&&<p>儲存後設定 Claim Time-off。</p>}<div className="actions"><button onClick={()=>setPlan(undefined)}>返回修改</button><button className="primary" onClick={()=>void save()}>確認儲存{plan.replaceIds.length?'並取代':''}</button></div></>:<><p>原日期：<b>{existing?.type==='special-duty'?existing.date:date}</b></p>
  {action.kind==='change-duty'&&<><label>新的 Duty 日期<select value={target} onChange={e=>{setTarget(e.target.value);const choice=cdChoices.find(c=>c.date===e.target.value);if(choice)setTeam(choice.team);}}><option value="">選擇相鄰更份</option>{cdChoices.map(c=><option key={c.date} value={c.date}>{c.date} · {c.team}隊</option>)}</select></label><p>只可選前一天或後一天的其他隊別更份。未確認年份的日期不提供。</p><label>對方姓名（選填）<input value={name} onChange={e=>setName(e.target.value)}/></label></>}
  {action.kind==='rota-swap'&&<><p>已選取你的 Rota {slotLabel}（Rota {action.slot==='primary'?'1':'2'}）。</p><label>新的休假日期<select value={target} onChange={e=>{setTarget(e.target.value);setCounterRota('');}}><option value="">選擇可用的當值日</option>{crChoices.map(d=><option key={d.date} value={d.date}>{d.date} · {snapshot.profile.team}隊 Duty · Rota {d.date&&finalScheduleResolver.resolve(d.date,snapshot.profile).rota.sourceCells.map(c=>`${c.primary} / ${c.secondary}`).join('、')}</option>)}</select></label><label>對方姓名／編號（選填）<input value={name} onChange={e=>setName(e.target.value)}/></label><label>對方 Rota<select value={counterRota} onChange={e=>setCounterRota(e.target.value)}><option value="">留空</option>{target&&finalScheduleResolver.resolve(target,snapshot.profile).rota.sourceCells.flatMap(c=>[c.primary,c.secondary]).filter((v,i,a)=>a.indexOf(v)===i).map(code=><option key={code} value={code}>{code}</option>)}</select></label><p className="muted">請自行確認對方該日為可交換的 Rota Off。新休假日須為自己 Watch 的 Final Duty，沒有其他排班衝突，且在同一 cycle（{cycleFor(date).start} 至 {cycleFor(date).end}）。</p></>}
  {action.kind==='special-duty'&&<>
@@ -144,7 +201,10 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
  }}/>跨日申領，只計每日當值時數</label>}{selectedWork?.kind==='specialDuty'&&selectedWork.endDate&&selectedWork.endDate>selectedWork.date&&
   <button type="button" onClick={()=>setClaim(defaultClaimTimeOff(selectedWork,date,true))}>填入至活動結束</button>}
  <label>申領結束日期<input type="date" min={date} value={claim.endDate??(claim.endNextDay?addDays(date,1):date)} onChange={e=>setClaim({...claim,endDate:e.target.value as DateKey,endNextDay:false})}/></label></>:
- <label className="check"><input type="checkbox" checked={claim.endNextDay} onChange={e=>setClaim({...claim,endNextDay:e.target.checked})}/>翌日結束</label>}</>}
+ <>{selectedWork?.endDate&&selectedWork.endDate>selectedWork.date?
+  <label>扣減結束日期<input type="date" min={date} max={selectedWork.endDate} value={claim.endDate??(claim.endNextDay?addDays(date,1):date)} onChange={e=>setClaim({...claim,endDate:e.target.value as DateKey,endNextDay:false})}/></label>:
+  <label className="check"><input type="checkbox" checked={claim.endNextDay} onChange={e=>setClaim({...claim,endDate:undefined,endNextDay:e.target.checked})}/>翌日結束</label>}
+  <p className="muted">扣減時段須完全在所選工作時段內，可使用整段當值時間。</p></>}</>}
  {action.kind==='vacation'&&<>
   <label>休假工作<select value={vacationWorkId} onChange={e=>setVacationWorkId(e.target.value)}>
    {vacationTargets.map(w=><option key={w.id} value={w.id}>{w.kind==='normalDuty'?'一般 Duty':snapshot.overrides.find((o):o is Extract<ManualOverride,{type:'special-duty'}>=>o.id===w.sourceOperationId&&o.type==='special-duty')?.dutyType??'Special Duty'}</option>)}

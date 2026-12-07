@@ -43,9 +43,11 @@ export function timeOffPurpose(record:TimeOff){return record.purpose??'use';}
 export function timeOffLabel(record:TimeOff){return timeOffPurpose(record)==='earn'?'Claim Time-off':'Time-off';}
 export function timeOffInterval(o:TimeOff){
  const startDate=o.startNextDay?addDays(o.date,1):o.date;
- if(!o.endDate)return interval(startDate,o.startTime,o.endTime,o.endNextDay&&!o.startNextDay);
- if(timeOffPurpose(o)!=='earn')throw new Error('使用 Time-off 最長為 24 小時');
- return workInterval({id:o.id,kind:'specialDuty',date:startDate,startTime:o.startTime,endDate:o.endDate,endTime:o.endTime,endNextDay:false});
+ if(!o.endDate&&timeOffPurpose(o)==='earn')return interval(startDate,o.startTime,o.endTime,o.endNextDay&&!o.startNextDay);
+ const endDate=o.endDate??(o.endNextDay?addDays(o.date,1):o.date);
+ const start=atHongKong(startDate,o.startTime),end=atHongKong(endDate,o.endTime);
+ if(end<=start)throw new Error('結束時間必須晚於開始時間');
+ return {start,end,minutes:(end-start)/HOUR};
 }
 export function countedTimeOffMinutes(record:TimeOff){
  return record.dailyRange&&record.creditedMinutes!==undefined?record.creditedMinutes:timeOffInterval(record).minutes;

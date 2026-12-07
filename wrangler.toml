@@ -1,0 +1,22 @@
+name = "fireman-alarm"
+main = "server/cloudflare-worker.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "PUSH_QUEUE"
+class_name = "PushQueue"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PushQueue"]
+
+[secrets]
+required = ["PUSH_VAPID_PUBLIC_KEY", "PUSH_VAPID_PRIVATE_KEY", "PUSH_VAPID_SUBJECT"]

@@ -1,16 +1,32 @@
 import {cleanupOutdatedCaches,precacheAndRoute} from 'workbox-precaching';
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+self.addEventListener('push',event=>{
+ let payload;
+ try{payload=event.data?.json();}catch{}
+ const date=payload?.type==='duty-reminder'&&/^\d{4}-\d{2}-\d{2}$/.test(payload.date)?payload.date:undefined;
+ const title='消防輪值 · 上班提醒';
+ const body=date?`${date} 有當值安排，點按查看。`:'點按查看當值安排。';
+ event.waitUntil(self.registration.showNotification(title,{
+  body,icon:'/icon-192.png',tag:typeof payload?.id==='string'?payload.id:undefined,
+  data:{type:'duty-reminder',date}
+ }));
+});
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  const data=event.notification.data||{};
  const url=new URL('/',self.location.origin);
- url.searchParams.set('alarm',data.occurrenceId||'');
- url.searchParams.set('scheduleDate',data.scheduleDate||'');
+ const webDuty=data.type==='duty-reminder';
+ if(webDuty){
+  if(data.date)url.searchParams.set('dutyReminderDate',data.date);
+ }else{
+  url.searchParams.set('alarm',data.occurrenceId||'');
+  url.searchParams.set('scheduleDate',data.scheduleDate||'');
+ }
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const client=windows.find(c=>new URL(c.url).origin===self.location.origin);
-  if(client){await client.focus();client.postMessage({type:'ALARM_WAKE',occurrenceId:data.occurrenceId,scheduleDate:data.scheduleDate});}
+  if(client){await client.focus();client.postMessage(webDuty?{type:'WEB_DUTY_OPEN',date:data.date}:{type:'ALARM_WAKE',occurrenceId:data.occurrenceId,scheduleDate:data.scheduleDate});}
   else await self.clients.openWindow(url.href);
  })());
 });

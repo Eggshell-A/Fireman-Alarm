@@ -6,6 +6,8 @@ import {saveProfile} from '../../services/operations';
 import {saveGlobalAlarmState,deleteAlarm,saveAlarm,saveNotifications,savePreference,identityChanged,LastAlarmConfirmationRequired,type SettingsSnapshot} from '../../services/settings';
 import {AlarmsPanel,IdentityFields,identityDraft,profileFromDraft,NotificationFields,PermissionPanel,useConfirmation} from './components';
 import type {NativeAlarmCoordinator} from '../../services/nativeAlarm/coordinator';
+import {WebPushPanel} from './WebPushPanel';
+import {isNativeRuntime} from '../../services/nativeAlarm/bridge';
 import {NativeAlarmHealthPanel} from './NativeAlarmHealth';
 export function SettingsPage({space,snapshot,reload,onReset,onTutorial,native}:{space:DatabaseNamespace;snapshot:SettingsSnapshot;reload:()=>Promise<void>;onReset:()=>Promise<void>;onTutorial:()=>void;native?:NativeAlarmCoordinator}){
  const profile=snapshot.profile!;
@@ -22,7 +24,7 @@ export function SettingsPage({space,snapshot,reload,onReset,onTutorial,native}:{
   await deleteAlarm(db,alarm.id);
  })}/></section>
  {native&&<NativeAlarmHealthPanel coordinator={native}/>}
- <section><h2>通知</h2>{native?.health?.capabilities.platform==='ios'?<><p>本機通知權限：{native.health.capabilities.notification}</p><button onClick={()=>void native.requestReminderAuthorization().catch(e=>setMessage(String(e)))}>要求通知權限</button><p role="status">{native.reminderStatus}</p></>:<PermissionPanel/>}<NotificationFields value={notifications} onChange={setNotifications}/><button onClick={()=>void run(db=>saveNotifications(db,notifications))}>儲存通知設定</button></section>
+ <section><h2>通知</h2>{space==='live'&&!isNativeRuntime()&&<WebPushPanel/>}{native?.health?.capabilities.platform==='ios'?<><p>本機通知權限：{native.health.capabilities.notification}</p><button onClick={()=>void native.requestReminderAuthorization().catch(e=>setMessage(String(e)))}>要求通知權限</button><p role="status">{native.reminderStatus}</p></>:<PermissionPanel/>}<NotificationFields value={notifications} onChange={setNotifications}/><button onClick={()=>void run(db=>saveNotifications(db,notifications))}>儲存通知設定</button></section>
  <section><h2>下一次工作倒數</h2><label><input type="checkbox" checked={profile.countdownEnabled!==false} onChange={e=>{const countdownEnabled=e.target.checked;void run(db=>savePreference(db,{countdownEnabled}));}}/>開始前 12 小時顯示倒數</label><p>一般 Duty 09:00；Special Duty／DSOA 使用各自開始時間。香港時間，不影響鬧鐘設定。</p></section>
  <section><h2>外觀</h2><label>顯示模式<select value={themeDraft} onChange={e=>{const theme=e.target.value as 'light'|'dark';setThemeDraft(theme);void run(db=>savePreference(db,{theme}));}}><option value="light">Light · 淺色</option><option value="dark">Dark · 深色</option></select></label><p>手動選擇，重新載入後保留。</p></section>
  <section><h2>使用提示</h2><button onClick={onTutorial}>查看使用提示</button></section>

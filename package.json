@@ -15,7 +15,12 @@
     "validate:phase6": "node --import tsx scripts/validate-phase6.ts",
     "validate:phase7": "node --import tsx scripts/validate-phase7.ts",
     "validate:phase8": "node --import tsx scripts/validate-phase8.ts",
-    "validate:phase9": "node --import tsx scripts/validate-phase9.ts"
+    "validate:phase9": "node --import tsx scripts/validate-phase9.ts",
+    "start:web-push": "node server/web-push.mjs",
+    "validate:web-push": "node --import tsx scripts/validate-web-push.ts && node --test server/*.test.mjs",
+    "cloudflare:secrets": "node scripts/cloudflare-secrets.mjs",
+    "cloudflare:deploy": "npm run build && wrangler deploy --secrets-file tmp/cloudflare-secrets.env",
+    "cloudflare:check": "npm run build && wrangler deploy --dry-run --outdir tmp/cloudflare-bundle"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
@@ -23,7 +28,8 @@
     "@capacitor/ios": "^8.5.3",
     "idb": "^8.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
@@ -35,6 +41,7 @@
     "tsx": "^4.19.0",
     "typescript": "~5.7.3",
     "vite": "^6.1.0",
-    "vite-plugin-pwa": "^0.21.1"
+    "vite-plugin-pwa": "^0.21.1",
+    "wrangler": "4.171.0"
   }
 }

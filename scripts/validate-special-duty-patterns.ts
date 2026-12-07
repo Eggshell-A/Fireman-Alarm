@@ -39,7 +39,11 @@ assert.equal((await previewModification(db,fullClaim)).ok,false);
 await save(fullClaim,[previousClaim]);
 const ops=await db.getAll('overrides');
 assert.equal(rangeScheduleSummary(affectedDates(continuous).map(d=>resolver.resolve(d,demoProfile,ops)),ops,continuous.date,continuous.endDate!).claimTimeOffMinutes,360*60);
-assert.throws(()=>timeOffInterval({...fullClaim,purpose:'use'}));
+const longUse={...fullClaim,purpose:'use' as const,endDate:date('2027-02-02'),endTime:'10:00'};
+const tooLong=await previewModification(db,{...longUse,endDate:date('2027-02-16'),endTime:'09:01'});
+assert(!tooLong.ok&&tooLong.conflicts.some(c=>c.reason.includes('完全位於所選工作時段內')));
+await save(longUse);
+assert.equal(timeOffInterval(longUse).minutes,25*60);
 
 const daily:SpecialDuty={...continuous,date:date('2027-03-01'),endDate:date('2027-03-15'),pattern:'daily',endTime:'17:00',endNextDay:false,
  alarm:{mode:'custom',config:{id:'daily-alarm',name:'測試',time:'08:00',enabled:true,ringtone:{kind:'builtin',id:'default'},vibration:true,snoozeMinutes:5,maxSnoozes:1}}};
