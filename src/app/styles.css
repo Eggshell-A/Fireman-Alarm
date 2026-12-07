@@ -288,3 +288,7 @@ input, select, textarea, fieldset, .controls > * { min-width: 0; max-width: 100%
   .calendar-page .cell-badges { gap: 2px; }
   .calendar-page .cell-badges .mini-badge { padding: 1px 2px; }
 }
+.calendar-tools select { align-self: center; min-height: 44px; }
+.calendar-tools button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.mini-badge.rota-code-badge { background: #f4dbff; color: #681384; border-color: #e7b8f8; white-space: nowrap; }
+:root[data-theme=dark] .mini-badge.rota-code-badge { background: #452151; color: #f3cdff; border-color: #79418b; }

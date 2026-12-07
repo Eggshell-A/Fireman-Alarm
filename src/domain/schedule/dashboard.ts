@@ -7,7 +7,7 @@ import {alarmDescription,detectDoubleRota,matchedRotaLabels,operationLabels} fro
 import {addDays,atHongKong,DUTY_START} from '../clock';
 import {hongKongToday} from './calendarView';
 import {operationRuleIssues} from './cycle';
-import {countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
+import {isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
 import type {WorkItem} from '../types';
 import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {RuntimeRecord} from '../alarmRuntime/types';
@@ -34,7 +34,7 @@ export function dutyOccurrence(r:FinalScheduleResolution):DutyOccurrence{
  return {date:r.date,time,instant:atHongKong(r.date,time),special:!!special};
 }
 /** Only actual Final Off dates with a retained rota entitlement or a CR destination count. */
-export function actualRotaOff(r:FinalScheduleResolution){return r.finalDutyState==='Off'&&!r.effectiveWorkItems.length&&(r.rotaMatch.length>0||r.appliedOverrides.some(o=>o.type==='rota-swap'&&o.newRotaOffDate===r.date));}
+export function actualRotaOff(r:FinalScheduleResolution){return r.finalDutyState==='Off'&&!r.effectiveWorkItems.length&&!isRotaSwapOrigin(r)&&(r.rotaMatch.length>0||r.appliedOverrides.some(o=>o.type==='rota-swap'&&o.newRotaOffDate===r.date));}
 export function getNextActualWork(days:FinalScheduleResolution[],now:number){const items=[...new Map(days.flatMap(d=>d.effectiveWorkItems).map(w=>[w.id,w])).values()].filter(w=>workInterval(w).start>now).sort((a,b)=>workInterval(a).start-workInterval(b).start||a.id.localeCompare(b.id));if(!items.length)return;const instant=workInterval(items[0]).start;return {instant,items:items.filter(w=>workInterval(w).start===instant)};}
 export function doubleRotaGroups(days:FinalScheduleResolution[]):DoubleRotaGroup[]{
  const pairs=detectDoubleRota(days),seen=new Set<DateKey>(),groups:DoubleRotaGroup[]=[];

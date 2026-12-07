@@ -46,7 +46,10 @@ export function planModification(resolver:FinalScheduleResolver,s:OperationSnaps
    if(other.type==='vacation'&&resolver.conflicts(other,s.profile,prior.filter(o=>o.id!==other.id),false).some(c=>!c.currentModification))invalidated.push(other);
   }
   for(const other of remaining.filter(isActive)){
-   if(other.type==='dsoa'&&(operation.type==='change-duty'||operation.type==='rota-swap')&&affectedDates(operation).includes(other.date))invalidated.push(other);
+   if(other.type!=='dsoa'||(operation.type!=='change-duty'&&operation.type!=='rota-swap')||!affectedDates(operation).includes(other.date))continue;
+   const retainsOriginalRota=operation.type==='rota-swap'&&other.date===operation.originalRotaOffDate&&
+    removed.some(old=>old.type==='rota-swap'&&old.originalRotaOffDate===other.date);
+   if(!retainsOriginalRota)invalidated.push(other);
   }
   for(const other of remaining.filter((o):o is Extract<ManualOverride,{type:'time-off'}>=>isActive(o)&&o.type==='time-off')){
    if(invalidated.some(o=>o.id===other.parentWorkItemId)){invalidated.push(other);continue;}

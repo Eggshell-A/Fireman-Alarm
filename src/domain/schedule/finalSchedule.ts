@@ -2,7 +2,7 @@ import {remainingWork,vacationWindow,wholeShiftVacation} from './vacation';
 import {addDays} from '../clock';
 import {parseDateKey} from '../validation/date';
 import {cycleFor,operationRuleIssues} from './cycle';
-import {classifyDsoaSource,interval,timeOffInterval,timeOffPurpose,sameTimeOffWork,specialDutyWork,validateTimeOffAgainstWork,workInterval} from './work';
+import {allowsDsoaSource,classifyDsoaSource,interval,timeOffInterval,timeOffPurpose,sameTimeOffWork,specialDutyWork,validateTimeOffAgainstWork,workInterval} from './work';
 import type {DateKey,ManualOverride,UserProfile,FinalScheduleResolution,DutyState,DomainConflict,WorkItem,TimeOff,Vacation,SickLeave} from '../types';
 import type {BaseScheduleResolver} from './baseSchedule';
 export const isActive=(op:ManualOverride)=>op.status==='active';
@@ -94,8 +94,9 @@ export class FinalScheduleResolver {
     workInterval(specialDutyWork(op));
     if(!op.dutyType?.trim())add('Special Duty 必須填寫類型');
    }else if(op.type==='dsoa'){
-    const r=get(op.date);const source=classifyDsoaSource(op.date,profile.team,this.base,r.rotaMatch,r.systemState);
-    if(!source||source!==op.source||active.some(x=>(x.type==='change-duty'||x.type==='rota-swap')&&affectedDates(x).includes(op.date)))add('DSOA 只可建立於正 R、原始 First Off 或 Second Off，CD／CR 產生的休假不適用');
+    const r=this.resolve(op.date,profile,active);
+    const source=classifyDsoaSource(op.date,profile.team,this.base,r.rotaMatch,r.systemState);
+    if(!source||source!==op.source||!allowsDsoaSource(r))add('DSOA 只適用於原本的正 R、First Off 或 Second Off。CD 或 CR 換來的休假日不適用。');
     interval(op.date,op.startTime,op.endTime,op.endNextDay);
    }else if(op.type==='sick-leave'){
     const day=this.resolve(op.date,profile,active.filter(x=>x.type!=='sick-leave'));

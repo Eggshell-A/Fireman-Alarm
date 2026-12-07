@@ -18,6 +18,15 @@ export function specialDutyMinutes(op:Extract<ManualOverride,{type:'special-duty
  if(op.pattern!=='daily'||!op.endDate)return minutes;
  return minutes*(1+(atHongKong(op.endDate,'00:00')-atHongKong(op.date,'00:00'))/86400000);
 }
+export const dsoaAfterRotaSwapNotice='只限特殊情況或許可後';
+export function isRotaSwapOrigin(r:FinalScheduleResolution){
+ return r.appliedOverrides.some(op=>op.type==='rota-swap'&&op.originalRotaOffDate===r.date);
+}
+export function allowsDsoaSource(r:FinalScheduleResolution){
+ const change=r.appliedOverrides.find(op=>op.type==='change-duty'||op.type==='rota-swap');
+ return r.systemState==='Off'&&(!change||
+  change.type==='rota-swap'&&change.originalRotaOffDate===r.date&&r.rotaMatch.includes(change.rotaSlot));
+}
 export function classifyDsoaSource(date:DateKey,profileTeam:string,base:BaseScheduleResolver,rotaMatch:readonly string[],systemState:string):DsoaSource|undefined {
  if(rotaMatch.length&&systemState==='Off')return '正 R';
  const current=base.resolve(date,profileTeam);if(current.originalState!=='Off')return;

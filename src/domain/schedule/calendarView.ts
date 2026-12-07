@@ -3,6 +3,7 @@ import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {AlarmConfig,DateKey,FinalScheduleResolution,ManualOverride,Note,UserProfile} from '../types';
 import type {FinalScheduleResolver} from './finalSchedule';
 import {vacationDetails,vacationPeriods} from './vacation';
+import {allowsDsoaSource,isRotaSwapOrigin} from './work';
 import {parseDateKey} from '../validation/date';
 export const operationLabels:Record<ManualOverride['type'],string>={'change-duty':'CD','rota-swap':'CR','special-duty':'Special','dsoa':'DSOA','time-off':'Time-off','alarm-off':'Alarm Off',vacation:'Vacation','sick-leave':'Sick Leave'};
 export function hongKongToday(now=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);return parseDateKey(['year','month','day'].map(k=>parts.find(p=>p.type===k)!.value).join('-'));}
@@ -13,7 +14,7 @@ export function detectDoubleRota(days:FinalScheduleResolution[]){
  for(let i=0;i<duties.length-1;i++){
   const a=duties[i],b=duties[i+1];
   const pair=(a.rotaMatch.includes('primary')&&b.rotaMatch.includes('secondary'))||(a.rotaMatch.includes('secondary')&&b.rotaMatch.includes('primary'));
-  if(pair&&a.systemState==='Off'&&b.systemState==='Off'&&a.finalDutyState==='Off'&&b.finalDutyState==='Off'&&!a.effectiveWorkItems.length&&!b.effectiveWorkItems.length){
+  if(pair&&a.systemState==='Off'&&b.systemState==='Off'&&a.finalDutyState==='Off'&&b.finalDutyState==='Off'&&!a.effectiveWorkItems.length&&!b.effectiveWorkItems.length&&!isRotaSwapOrigin(a)&&!isRotaSwapOrigin(b)){
    matches.set(a.date,[...(matches.get(a.date)??[]),b.date]);matches.set(b.date,[...(matches.get(b.date)??[]),a.date]);
   }
  }return matches;
@@ -30,7 +31,7 @@ export function dayActions(r:FinalScheduleResolution):DayAction[]{
  if(special||r.finalDutyState==='Duty'||!duty&&r.originalDutyState==='Off'&&r.systemState==='Off'){
   actions.push({kind:'special-duty',label:special?'管理／取代 Special Duty':'Special Duty'});
  }
- if(r.systemState==='Off'&&!r.appliedOverrides.some(o=>o.type==='change-duty'||o.type==='rota-swap'))actions.push({kind:'dsoa',label:r.appliedOverrides.some(o=>o.type==='dsoa')?'管理／取代 DSOA':'新增 DSOA'});
+ if(allowsDsoaSource(r))actions.push({kind:'dsoa',label:r.appliedOverrides.some(o=>o.type==='dsoa')?'管理／取代 DSOA':'新增 DSOA'});
  const vacations=r.appliedOverrides.filter(o=>o.type==='vacation');
  const targets=r.effectiveWorkItems.filter(w=>w.kind!=='dsoa'&&!vacations.some(v=>v.workItemId===(w.vacationTargetId??w.id)));
  if(targets.length)actions.push({kind:'vacation',label:'Vacation'});
@@ -68,7 +69,7 @@ export function alarmDescription(r:FinalScheduleResolution,alarms:AlarmConfig[],
  return {message:'一般 Duty／DSOA 鬧鐘資格',alarms:[...normalAlarms,...dsoaAlarms]};
 }
 export function reasonLabels(r:FinalScheduleResolution,p:UserProfile){return [`${r.base.dutyTeam} 隊原始當值；你的原始狀態 ${r.originalDutyState}`,r.rotaMatch.length?`命中 Rota ${matchedRotaLabels(r,p).join(' / ')}，System Off`:`沒有命中個人 Rota；System ${r.systemState}`,...r.appliedOverrides.map(o=>`${operationLabels[o.type]} · ${o.id}${o.type==='alarm-off'?'：只抑制鬧鐘，不改 Duty':''}`),`Final ${r.finalDutyState}`];}
-export interface CalendarDay {date:DateKey;day:number;weekday:number;redDate:boolean;resolution?:FinalScheduleResolution;notes:Note[];customEvents?:CustomEventNote[];badges:string[];doubleRotaWith:DateKey[]}
+export interface CalendarDay {date:DateKey;day:number;weekday:number;redDate:boolean;resolution?:FinalScheduleResolution;notes:Note[];customEvents?:CustomEventNote[];badges:string[];rotaCodes:string[];doubleRotaWith:DateKey[]}
 export function buildMonthView(resolver:FinalScheduleResolver,profile:UserProfile,overrides:ManualOverride[],notes:Note[],year:number,month:number,knownDates:readonly DateKey[]){
  if(!Number.isInteger(year)||year<1000||year>9999||!Number.isInteger(month)||month<1||month>12)throw new Error('年份／月份無效');
  const prefix=`${year}-${String(month).padStart(2,'0')}`;const count=new Date(Date.UTC(year,month,0)).getUTCDate();
@@ -81,9 +82,20 @@ export function buildMonthView(resolver:FinalScheduleResolver,profile:UserProfil
  const byDate=new Map(resolved.map(r=>[r.date,r]));const dr=detectDoubleRota(resolved);
  const days:CalendarDay[]=Array.from({length:count},(_,i)=>{
   const date=parseDateKey(`${prefix}-${String(i+1).padStart(2,'0')}`),weekday=new Date(`${date}T00:00:00Z`).getUTCDay(),r=byDate.get(date);
-  const badges=r?[...(r.rotaMatch.length?matchedRotaLabels(r,profile).map(label=>`R ${label}`):[]),...(dr.has(date)?['DR']:[]),...r.appliedOverrides.filter(o=>o.type!=='alarm-off').map(o=>o.type==='vacation'?vacationDetails(o).badge:o.type==='sick-leave'?'S':operationLabels[o.type])]:[];
+  const swappedAway=r&&isRotaSwapOrigin(r);
+  const badges=r?[
+   ...(swappedAway?['XR']:matchedRotaLabels(r,profile).map(label=>`R ${label}`)),
+   ...(r.appliedOverrides.some(op=>op.type==='rota-swap'&&op.newRotaOffDate===date)?['CR']:[]),
+   ...(dr.has(date)?['DR']:[]),
+   ...r.appliedOverrides.filter(o=>o.type!=='alarm-off'&&o.type!=='rota-swap').map(o=>{
+    if(o.type==='vacation')return vacationDetails(o).badge;
+    if(o.type==='sick-leave')return 'S';
+    return operationLabels[o.type];
+   })
+  ]:[];
+  const rotaCodes=r?[...new Set(r.rota.sourceCells.map(cell=>`${r.base.dutyTeam}${cell.primary}_${cell.secondary.toLowerCase()}`))]:[];
   const custom=customEvents.filter(event=>event.date<=date&&customEventEnd(event)>=date);
   if(custom.length)badges.push('自訂');
-  return {date,day:i+1,weekday,customEvents:custom,redDate:weekday===0||weekday===6||!!r?.isPublicHoliday,resolution:r,notes:notesByDate.get(date)??[],badges,doubleRotaWith:dr.get(date)??[]};
+  return {date,day:i+1,weekday,customEvents:custom,redDate:weekday===0||weekday===6||!!r?.isPublicHoliday,resolution:r,notes:notesByDate.get(date)??[],badges,rotaCodes,doubleRotaWith:dr.get(date)??[]};
  });return {year,month,unsupported,days,leading:days[0].weekday};
 }
