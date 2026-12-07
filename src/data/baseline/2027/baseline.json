@@ -1,0 +1,3901 @@
+{
+  "source": {
+    "title": "2027年消防行動組輪值假組別表",
+    "sha256": "d44502745d78d32d93c89994b0aee8450c17bded5443ee0a0fa44c0b9e700f93",
+    "page": 1,
+    "rotaMapping": "pending-confirmation"
+  },
+  "days": [
+    {
+      "date": "2027-01-01",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-01-02",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-03",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-04",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-05",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-06",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-07",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-08",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-09",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-10",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-11",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-12",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-13",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-14",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-15",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-16",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-17",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-18",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-19",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-20",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-21",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-22",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-23",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-24",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-25",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-26",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-27",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-28",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-29",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-30",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-01-31",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-01",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-02",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-03",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-04",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-05",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-06",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-02-07",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-08",
+      "dutyTeam": "C",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-02-09",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-02-10",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-11",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-12",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-13",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-14",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-15",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-16",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-17",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-18",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-19",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-20",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-21",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-22",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-23",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-24",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-25",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-26",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-27",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-02-28",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-01",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-02",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-03",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-04",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-05",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-06",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-07",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-08",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-09",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-10",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-11",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-12",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-13",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-14",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-15",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-16",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-17",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-18",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-19",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-20",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-21",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-22",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-23",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-24",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-25",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-26",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-03-27",
+      "dutyTeam": "B",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-03-28",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-29",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-03-30",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-03-31",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-01",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-02",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-03",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-04",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-05",
+      "dutyTeam": "B",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-04-06",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-07",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-08",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-09",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-10",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-11",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-12",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-13",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-14",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-15",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-16",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-17",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-18",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-19",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-20",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-21",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-22",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-23",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-24",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-25",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-26",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-27",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-28",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-29",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-04-30",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-01",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-05-02",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-03",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-04",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-05",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-06",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-07",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-08",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-09",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-10",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-11",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-12",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-13",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-05-14",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-15",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-16",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-17",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-18",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-19",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-20",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-21",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-22",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-23",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-24",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-25",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-26",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-27",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-28",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-29",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-30",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-05-31",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-01",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-02",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-03",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-04",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-05",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-06",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-07",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-08",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-09",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-06-10",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-11",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-12",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-13",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-14",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-15",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-16",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-17",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-18",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-19",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-20",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-21",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-22",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-23",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-24",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-25",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-26",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-27",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-28",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-29",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-06-30",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-01",
+      "dutyTeam": "B",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-07-02",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-03",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-04",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-05",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-06",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-07",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-08",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-09",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-10",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-11",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-12",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-13",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-14",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-15",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-16",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-17",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-18",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-19",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-20",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-21",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-22",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-23",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-24",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-25",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-26",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-27",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-28",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-29",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-30",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-07-31",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-01",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-02",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-03",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-04",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-05",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-06",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-07",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-08",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-09",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-10",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-11",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-12",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-13",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-14",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-15",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-16",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-17",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-18",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-19",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-20",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-21",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-22",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-23",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-24",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-25",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-26",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-27",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-28",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-29",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-30",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-08-31",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-01",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-02",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-03",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-04",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-05",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-06",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-07",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-08",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-09",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-10",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-11",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-12",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-13",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-14",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-15",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-16",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-09-17",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-18",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-19",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-20",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-21",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-22",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-23",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-24",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-25",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-26",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-27",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-28",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-29",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-09-30",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-01",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-10-02",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-03",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-04",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-05",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-06",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-07",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-08",
+      "dutyTeam": "B",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-10-09",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-10",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-11",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-12",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-13",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-14",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-15",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-16",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-17",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-18",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-19",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-20",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-21",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-22",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-23",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-24",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-25",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-26",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-27",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-28",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-29",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-30",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-10-31",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-01",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-02",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-03",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-04",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-05",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-06",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-07",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-08",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-09",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-10",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-11",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-12",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-13",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-14",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-15",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-16",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-17",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-18",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-19",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-20",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-21",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-22",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-23",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-24",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-25",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-26",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-27",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-28",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-29",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-11-30",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-01",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-02",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-03",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-04",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-05",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-06",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-07",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-08",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-09",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-10",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-11",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-12",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-13",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-14",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-15",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-16",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-17",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-18",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-19",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-20",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-21",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-22",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-23",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-24",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-25",
+      "dutyTeam": "B",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-12-26",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-27",
+      "dutyTeam": "A",
+      "isPublicHoliday": true
+    },
+    {
+      "date": "2027-12-28",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-29",
+      "dutyTeam": "C",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-30",
+      "dutyTeam": "A",
+      "isPublicHoliday": false
+    },
+    {
+      "date": "2027-12-31",
+      "dutyTeam": "B",
+      "isPublicHoliday": false
+    }
+  ],
+  "rotaCells": [
+    {
+      "id": "2027-01-cell-1",
+      "month": 1,
+      "startDate": "2027-01-01",
+      "endDate": "2027-01-03",
+      "primary": "5",
+      "secondary": "4B",
+      "rawSecondary": "4b",
+      "page": 1,
+      "bounds": [
+        71.3,
+        145.6,
+        141.02,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-2",
+      "month": 1,
+      "startDate": "2027-01-04",
+      "endDate": "2027-01-06",
+      "primary": "6",
+      "secondary": "5B",
+      "rawSecondary": "5b",
+      "page": 1,
+      "bounds": [
+        142.22,
+        145.6,
+        212.69,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-3",
+      "month": 1,
+      "startDate": "2027-01-07",
+      "endDate": "2027-01-09",
+      "primary": "7",
+      "secondary": "6B",
+      "rawSecondary": "6b",
+      "page": 1,
+      "bounds": [
+        213.89,
+        145.6,
+        284.33,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-4",
+      "month": 1,
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-12",
+      "primary": "8",
+      "secondary": "7B",
+      "rawSecondary": "7b",
+      "page": 1,
+      "bounds": [
+        285.53,
+        145.6,
+        355.97,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-5",
+      "month": 1,
+      "startDate": "2027-01-13",
+      "endDate": "2027-01-15",
+      "primary": "9",
+      "secondary": "8B",
+      "rawSecondary": "8b",
+      "page": 1,
+      "bounds": [
+        357.17,
+        145.6,
+        427.63,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-6",
+      "month": 1,
+      "startDate": "2027-01-16",
+      "endDate": "2027-01-18",
+      "primary": "1",
+      "secondary": "9B",
+      "rawSecondary": "9b",
+      "page": 1,
+      "bounds": [
+        428.83,
+        145.6,
+        499.27,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-7",
+      "month": 1,
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-21",
+      "primary": "2",
+      "secondary": "1C",
+      "rawSecondary": "1c",
+      "page": 1,
+      "bounds": [
+        500.47,
+        145.6,
+        570.94,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-8",
+      "month": 1,
+      "startDate": "2027-01-22",
+      "endDate": "2027-01-24",
+      "primary": "3",
+      "secondary": "2C",
+      "rawSecondary": "2c",
+      "page": 1,
+      "bounds": [
+        572.14,
+        145.6,
+        642.58,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-9",
+      "month": 1,
+      "startDate": "2027-01-25",
+      "endDate": "2027-01-27",
+      "primary": "4",
+      "secondary": "3C",
+      "rawSecondary": "3c",
+      "page": 1,
+      "bounds": [
+        643.78,
+        145.6,
+        714.22,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-10",
+      "month": 1,
+      "startDate": "2027-01-28",
+      "endDate": "2027-01-30",
+      "primary": "5",
+      "secondary": "4C",
+      "rawSecondary": "4c",
+      "page": 1,
+      "bounds": [
+        715.42,
+        145.6,
+        785.88,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-01-cell-11",
+      "month": 1,
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "primary": "6",
+      "secondary": "5C",
+      "rawSecondary": "5c",
+      "page": 1,
+      "bounds": [
+        787.08,
+        145.6,
+        809.16,
+        172.47
+      ]
+    },
+    {
+      "id": "2027-02-cell-1",
+      "month": 2,
+      "startDate": "2027-02-01",
+      "endDate": "2027-02-02",
+      "primary": "6",
+      "secondary": "5C",
+      "rawSecondary": "5c",
+      "page": 1,
+      "bounds": [
+        71.3,
+        231.42,
+        117.14,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-2",
+      "month": 2,
+      "startDate": "2027-02-03",
+      "endDate": "2027-02-05",
+      "primary": "7",
+      "secondary": "6C",
+      "rawSecondary": "6c",
+      "page": 1,
+      "bounds": [
+        118.34,
+        231.42,
+        188.81,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-3",
+      "month": 2,
+      "startDate": "2027-02-06",
+      "endDate": "2027-02-08",
+      "primary": "8",
+      "secondary": "7C",
+      "rawSecondary": "7c",
+      "page": 1,
+      "bounds": [
+        190.01,
+        231.42,
+        260.45,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-4",
+      "month": 2,
+      "startDate": "2027-02-09",
+      "endDate": "2027-02-11",
+      "primary": "9",
+      "secondary": "8C",
+      "rawSecondary": "8c",
+      "page": 1,
+      "bounds": [
+        261.65,
+        231.42,
+        332.09,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-5",
+      "month": 2,
+      "startDate": "2027-02-12",
+      "endDate": "2027-02-14",
+      "primary": "1",
+      "secondary": "9C",
+      "rawSecondary": "9c",
+      "page": 1,
+      "bounds": [
+        333.29,
+        231.42,
+        403.75,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-6",
+      "month": 2,
+      "startDate": "2027-02-15",
+      "endDate": "2027-02-17",
+      "primary": "2",
+      "secondary": "1D",
+      "rawSecondary": "1d",
+      "page": 1,
+      "bounds": [
+        404.95,
+        231.42,
+        475.39,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-7",
+      "month": 2,
+      "startDate": "2027-02-18",
+      "endDate": "2027-02-20",
+      "primary": "3",
+      "secondary": "2D",
+      "rawSecondary": "2d",
+      "page": 1,
+      "bounds": [
+        476.59,
+        231.42,
+        547.06,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-8",
+      "month": 2,
+      "startDate": "2027-02-21",
+      "endDate": "2027-02-23",
+      "primary": "4",
+      "secondary": "3D",
+      "rawSecondary": "3d",
+      "page": 1,
+      "bounds": [
+        548.26,
+        231.42,
+        618.7,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-9",
+      "month": 2,
+      "startDate": "2027-02-24",
+      "endDate": "2027-02-26",
+      "primary": "5",
+      "secondary": "4D",
+      "rawSecondary": "4d",
+      "page": 1,
+      "bounds": [
+        619.9,
+        231.42,
+        690.34,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-02-cell-10",
+      "month": 2,
+      "startDate": "2027-02-27",
+      "endDate": "2027-02-28",
+      "primary": "6",
+      "secondary": "5D",
+      "rawSecondary": "5d",
+      "page": 1,
+      "bounds": [
+        691.54,
+        231.42,
+        737.52,
+        258.27
+      ]
+    },
+    {
+      "id": "2027-03-cell-1",
+      "month": 3,
+      "startDate": "2027-03-01",
+      "endDate": "2027-03-01",
+      "primary": "6",
+      "secondary": "5D",
+      "rawSecondary": "5d",
+      "page": 1,
+      "bounds": [
+        71.3,
+        317.22,
+        93.26,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-2",
+      "month": 3,
+      "startDate": "2027-03-02",
+      "endDate": "2027-03-04",
+      "primary": "7",
+      "secondary": "6D",
+      "rawSecondary": "6d",
+      "page": 1,
+      "bounds": [
+        94.46,
+        317.22,
+        164.9,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-3",
+      "month": 3,
+      "startDate": "2027-03-05",
+      "endDate": "2027-03-07",
+      "primary": "8",
+      "secondary": "7D",
+      "rawSecondary": "7d",
+      "page": 1,
+      "bounds": [
+        166.1,
+        317.22,
+        236.57,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-4",
+      "month": 3,
+      "startDate": "2027-03-08",
+      "endDate": "2027-03-10",
+      "primary": "9",
+      "secondary": "8D",
+      "rawSecondary": "8d",
+      "page": 1,
+      "bounds": [
+        237.77,
+        317.22,
+        308.21,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-5",
+      "month": 3,
+      "startDate": "2027-03-11",
+      "endDate": "2027-03-13",
+      "primary": "1",
+      "secondary": "9D",
+      "rawSecondary": "9d",
+      "page": 1,
+      "bounds": [
+        309.41,
+        317.22,
+        379.87,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-6",
+      "month": 3,
+      "startDate": "2027-03-14",
+      "endDate": "2027-03-16",
+      "primary": "2",
+      "secondary": "1A",
+      "rawSecondary": "1a",
+      "page": 1,
+      "bounds": [
+        381.07,
+        317.22,
+        451.51,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-7",
+      "month": 3,
+      "startDate": "2027-03-17",
+      "endDate": "2027-03-19",
+      "primary": "3",
+      "secondary": "2A",
+      "rawSecondary": "2a",
+      "page": 1,
+      "bounds": [
+        452.71,
+        317.22,
+        523.15,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-8",
+      "month": 3,
+      "startDate": "2027-03-20",
+      "endDate": "2027-03-22",
+      "primary": "4",
+      "secondary": "3A",
+      "rawSecondary": "3a",
+      "page": 1,
+      "bounds": [
+        524.35,
+        317.22,
+        594.82,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-9",
+      "month": 3,
+      "startDate": "2027-03-23",
+      "endDate": "2027-03-25",
+      "primary": "5",
+      "secondary": "4A",
+      "rawSecondary": "4a",
+      "page": 1,
+      "bounds": [
+        596.02,
+        317.22,
+        666.46,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-10",
+      "month": 3,
+      "startDate": "2027-03-26",
+      "endDate": "2027-03-28",
+      "primary": "6",
+      "secondary": "5A",
+      "rawSecondary": "5a",
+      "page": 1,
+      "bounds": [
+        667.66,
+        317.22,
+        738.12,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-03-cell-11",
+      "month": 3,
+      "startDate": "2027-03-29",
+      "endDate": "2027-03-31",
+      "primary": "7",
+      "secondary": "6A",
+      "rawSecondary": "6a",
+      "page": 1,
+      "bounds": [
+        739.32,
+        317.22,
+        809.16,
+        344.07
+      ]
+    },
+    {
+      "id": "2027-04-cell-1",
+      "month": 4,
+      "startDate": "2027-04-01",
+      "endDate": "2027-04-03",
+      "primary": "8",
+      "secondary": "7A",
+      "rawSecondary": "7a",
+      "page": 1,
+      "bounds": [
+        71.3,
+        403.02,
+        141.02,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-2",
+      "month": 4,
+      "startDate": "2027-04-04",
+      "endDate": "2027-04-06",
+      "primary": "9",
+      "secondary": "8A",
+      "rawSecondary": "8a",
+      "page": 1,
+      "bounds": [
+        142.22,
+        403.02,
+        212.69,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-3",
+      "month": 4,
+      "startDate": "2027-04-07",
+      "endDate": "2027-04-09",
+      "primary": "1",
+      "secondary": "9A",
+      "rawSecondary": "9a",
+      "page": 1,
+      "bounds": [
+        213.89,
+        403.02,
+        284.33,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-4",
+      "month": 4,
+      "startDate": "2027-04-10",
+      "endDate": "2027-04-12",
+      "primary": "2",
+      "secondary": "1B",
+      "rawSecondary": "1b",
+      "page": 1,
+      "bounds": [
+        285.53,
+        403.02,
+        355.97,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-5",
+      "month": 4,
+      "startDate": "2027-04-13",
+      "endDate": "2027-04-15",
+      "primary": "3",
+      "secondary": "2B",
+      "rawSecondary": "2b",
+      "page": 1,
+      "bounds": [
+        357.17,
+        403.02,
+        427.63,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-6",
+      "month": 4,
+      "startDate": "2027-04-16",
+      "endDate": "2027-04-18",
+      "primary": "4",
+      "secondary": "3B",
+      "rawSecondary": "3b",
+      "page": 1,
+      "bounds": [
+        428.83,
+        403.02,
+        499.27,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-7",
+      "month": 4,
+      "startDate": "2027-04-19",
+      "endDate": "2027-04-21",
+      "primary": "5",
+      "secondary": "4B",
+      "rawSecondary": "4b",
+      "page": 1,
+      "bounds": [
+        500.47,
+        403.02,
+        570.94,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-8",
+      "month": 4,
+      "startDate": "2027-04-22",
+      "endDate": "2027-04-24",
+      "primary": "6",
+      "secondary": "5B",
+      "rawSecondary": "5b",
+      "page": 1,
+      "bounds": [
+        572.14,
+        403.02,
+        642.58,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-9",
+      "month": 4,
+      "startDate": "2027-04-25",
+      "endDate": "2027-04-27",
+      "primary": "7",
+      "secondary": "6B",
+      "rawSecondary": "6b",
+      "page": 1,
+      "bounds": [
+        643.78,
+        403.02,
+        714.22,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-04-cell-10",
+      "month": 4,
+      "startDate": "2027-04-28",
+      "endDate": "2027-04-30",
+      "primary": "8",
+      "secondary": "7B",
+      "rawSecondary": "7b",
+      "page": 1,
+      "bounds": [
+        715.42,
+        403.02,
+        785.28,
+        429.9
+      ]
+    },
+    {
+      "id": "2027-05-cell-1",
+      "month": 5,
+      "startDate": "2027-05-01",
+      "endDate": "2027-05-03",
+      "primary": "9",
+      "secondary": "8B",
+      "rawSecondary": "8b",
+      "page": 1,
+      "bounds": [
+        71.3,
+        488.85,
+        141.02,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-2",
+      "month": 5,
+      "startDate": "2027-05-04",
+      "endDate": "2027-05-06",
+      "primary": "1",
+      "secondary": "9A",
+      "rawSecondary": "9a",
+      "page": 1,
+      "bounds": [
+        142.22,
+        488.85,
+        212.69,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-3",
+      "month": 5,
+      "startDate": "2027-05-07",
+      "endDate": "2027-05-09",
+      "primary": "2",
+      "secondary": "1C",
+      "rawSecondary": "1c",
+      "page": 1,
+      "bounds": [
+        213.89,
+        488.85,
+        284.33,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-4",
+      "month": 5,
+      "startDate": "2027-05-10",
+      "endDate": "2027-05-12",
+      "primary": "3",
+      "secondary": "2C",
+      "rawSecondary": "2c",
+      "page": 1,
+      "bounds": [
+        285.53,
+        488.85,
+        355.97,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-5",
+      "month": 5,
+      "startDate": "2027-05-13",
+      "endDate": "2027-05-15",
+      "primary": "4",
+      "secondary": "3C",
+      "rawSecondary": "3c",
+      "page": 1,
+      "bounds": [
+        357.17,
+        488.85,
+        427.63,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-6",
+      "month": 5,
+      "startDate": "2027-05-16",
+      "endDate": "2027-05-18",
+      "primary": "5",
+      "secondary": "4C",
+      "rawSecondary": "4c",
+      "page": 1,
+      "bounds": [
+        428.83,
+        488.85,
+        499.27,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-7",
+      "month": 5,
+      "startDate": "2027-05-19",
+      "endDate": "2027-05-21",
+      "primary": "6",
+      "secondary": "5C",
+      "rawSecondary": "5c",
+      "page": 1,
+      "bounds": [
+        500.47,
+        488.85,
+        570.94,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-8",
+      "month": 5,
+      "startDate": "2027-05-22",
+      "endDate": "2027-05-24",
+      "primary": "7",
+      "secondary": "6C",
+      "rawSecondary": "6c",
+      "page": 1,
+      "bounds": [
+        572.14,
+        488.85,
+        642.58,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-9",
+      "month": 5,
+      "startDate": "2027-05-25",
+      "endDate": "2027-05-27",
+      "primary": "8",
+      "secondary": "7C",
+      "rawSecondary": "7c",
+      "page": 1,
+      "bounds": [
+        643.78,
+        488.85,
+        714.22,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-10",
+      "month": 5,
+      "startDate": "2027-05-28",
+      "endDate": "2027-05-30",
+      "primary": "9",
+      "secondary": "8C",
+      "rawSecondary": "8c",
+      "page": 1,
+      "bounds": [
+        715.42,
+        488.85,
+        785.88,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-05-cell-11",
+      "month": 5,
+      "startDate": "2027-05-31",
+      "endDate": "2027-05-31",
+      "primary": "1",
+      "secondary": "9C",
+      "rawSecondary": "9c",
+      "page": 1,
+      "bounds": [
+        787.08,
+        488.85,
+        809.16,
+        515.7
+      ]
+    },
+    {
+      "id": "2027-06-cell-1",
+      "month": 6,
+      "startDate": "2027-06-01",
+      "endDate": "2027-06-02",
+      "primary": "1",
+      "secondary": "9C",
+      "rawSecondary": "9c",
+      "page": 1,
+      "bounds": [
+        71.3,
+        574.65,
+        117.14,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-2",
+      "month": 6,
+      "startDate": "2027-06-03",
+      "endDate": "2027-06-05",
+      "primary": "2",
+      "secondary": "1D",
+      "rawSecondary": "1d",
+      "page": 1,
+      "bounds": [
+        118.34,
+        574.65,
+        188.81,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-3",
+      "month": 6,
+      "startDate": "2027-06-06",
+      "endDate": "2027-06-08",
+      "primary": "3",
+      "secondary": "2D",
+      "rawSecondary": "2d",
+      "page": 1,
+      "bounds": [
+        190.01,
+        574.65,
+        260.45,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-4",
+      "month": 6,
+      "startDate": "2027-06-09",
+      "endDate": "2027-06-11",
+      "primary": "4",
+      "secondary": "3D",
+      "rawSecondary": "3d",
+      "page": 1,
+      "bounds": [
+        261.65,
+        574.65,
+        332.09,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-5",
+      "month": 6,
+      "startDate": "2027-06-12",
+      "endDate": "2027-06-14",
+      "primary": "5",
+      "secondary": "4D",
+      "rawSecondary": "4d",
+      "page": 1,
+      "bounds": [
+        333.29,
+        574.65,
+        403.75,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-6",
+      "month": 6,
+      "startDate": "2027-06-15",
+      "endDate": "2027-06-17",
+      "primary": "6",
+      "secondary": "5D",
+      "rawSecondary": "5d",
+      "page": 1,
+      "bounds": [
+        404.95,
+        574.65,
+        475.39,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-7",
+      "month": 6,
+      "startDate": "2027-06-18",
+      "endDate": "2027-06-20",
+      "primary": "7",
+      "secondary": "6D",
+      "rawSecondary": "6d",
+      "page": 1,
+      "bounds": [
+        476.59,
+        574.65,
+        547.06,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-8",
+      "month": 6,
+      "startDate": "2027-06-21",
+      "endDate": "2027-06-23",
+      "primary": "8",
+      "secondary": "7D",
+      "rawSecondary": "7d",
+      "page": 1,
+      "bounds": [
+        548.26,
+        574.65,
+        618.7,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-9",
+      "month": 6,
+      "startDate": "2027-06-24",
+      "endDate": "2027-06-26",
+      "primary": "9",
+      "secondary": "8D",
+      "rawSecondary": "8d",
+      "page": 1,
+      "bounds": [
+        619.9,
+        574.65,
+        690.34,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-10",
+      "month": 6,
+      "startDate": "2027-06-27",
+      "endDate": "2027-06-29",
+      "primary": "1",
+      "secondary": "9D",
+      "rawSecondary": "9d",
+      "page": 1,
+      "bounds": [
+        691.54,
+        574.65,
+        762.0,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-06-cell-11",
+      "month": 6,
+      "startDate": "2027-06-30",
+      "endDate": "2027-06-30",
+      "primary": "2",
+      "secondary": "1A",
+      "rawSecondary": "1a",
+      "page": 1,
+      "bounds": [
+        763.2,
+        574.65,
+        785.28,
+        601.5
+      ]
+    },
+    {
+      "id": "2027-07-cell-1",
+      "month": 7,
+      "startDate": "2027-07-01",
+      "endDate": "2027-07-02",
+      "primary": "2",
+      "secondary": "1A",
+      "rawSecondary": "1a",
+      "page": 1,
+      "bounds": [
+        71.3,
+        660.45,
+        117.14,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-2",
+      "month": 7,
+      "startDate": "2027-07-03",
+      "endDate": "2027-07-05",
+      "primary": "3",
+      "secondary": "2A",
+      "rawSecondary": "2a",
+      "page": 1,
+      "bounds": [
+        118.34,
+        660.45,
+        188.81,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-3",
+      "month": 7,
+      "startDate": "2027-07-06",
+      "endDate": "2027-07-08",
+      "primary": "4",
+      "secondary": "3A",
+      "rawSecondary": "3a",
+      "page": 1,
+      "bounds": [
+        190.01,
+        660.45,
+        260.45,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-4",
+      "month": 7,
+      "startDate": "2027-07-09",
+      "endDate": "2027-07-11",
+      "primary": "5",
+      "secondary": "4A",
+      "rawSecondary": "4a",
+      "page": 1,
+      "bounds": [
+        261.65,
+        660.45,
+        332.09,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-5",
+      "month": 7,
+      "startDate": "2027-07-12",
+      "endDate": "2027-07-14",
+      "primary": "6",
+      "secondary": "5A",
+      "rawSecondary": "5a",
+      "page": 1,
+      "bounds": [
+        333.29,
+        660.45,
+        403.75,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-6",
+      "month": 7,
+      "startDate": "2027-07-15",
+      "endDate": "2027-07-17",
+      "primary": "7",
+      "secondary": "6A",
+      "rawSecondary": "6a",
+      "page": 1,
+      "bounds": [
+        404.95,
+        660.45,
+        475.39,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-7",
+      "month": 7,
+      "startDate": "2027-07-18",
+      "endDate": "2027-07-20",
+      "primary": "8",
+      "secondary": "7A",
+      "rawSecondary": "7a",
+      "page": 1,
+      "bounds": [
+        476.59,
+        660.45,
+        547.06,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-8",
+      "month": 7,
+      "startDate": "2027-07-21",
+      "endDate": "2027-07-23",
+      "primary": "9",
+      "secondary": "8A",
+      "rawSecondary": "8a",
+      "page": 1,
+      "bounds": [
+        548.26,
+        660.45,
+        618.7,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-9",
+      "month": 7,
+      "startDate": "2027-07-24",
+      "endDate": "2027-07-26",
+      "primary": "1",
+      "secondary": "9A",
+      "rawSecondary": "9a",
+      "page": 1,
+      "bounds": [
+        619.9,
+        660.45,
+        690.34,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-10",
+      "month": 7,
+      "startDate": "2027-07-27",
+      "endDate": "2027-07-29",
+      "primary": "2",
+      "secondary": "1B",
+      "rawSecondary": "1b",
+      "page": 1,
+      "bounds": [
+        691.54,
+        660.45,
+        762.0,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-07-cell-11",
+      "month": 7,
+      "startDate": "2027-07-30",
+      "endDate": "2027-07-31",
+      "primary": "3",
+      "secondary": "2B",
+      "rawSecondary": "2b",
+      "page": 1,
+      "bounds": [
+        763.2,
+        660.45,
+        809.16,
+        687.32
+      ]
+    },
+    {
+      "id": "2027-08-cell-1",
+      "month": 8,
+      "startDate": "2027-08-01",
+      "endDate": "2027-08-01",
+      "primary": "3",
+      "secondary": "2B",
+      "rawSecondary": "2b",
+      "page": 1,
+      "bounds": [
+        71.3,
+        746.27,
+        93.26,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-2",
+      "month": 8,
+      "startDate": "2027-08-02",
+      "endDate": "2027-08-04",
+      "primary": "4",
+      "secondary": "3B",
+      "rawSecondary": "3b",
+      "page": 1,
+      "bounds": [
+        94.46,
+        746.27,
+        164.9,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-3",
+      "month": 8,
+      "startDate": "2027-08-05",
+      "endDate": "2027-08-07",
+      "primary": "5",
+      "secondary": "4B",
+      "rawSecondary": "4b",
+      "page": 1,
+      "bounds": [
+        166.1,
+        746.27,
+        236.57,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-4",
+      "month": 8,
+      "startDate": "2027-08-08",
+      "endDate": "2027-08-10",
+      "primary": "6",
+      "secondary": "5B",
+      "rawSecondary": "5b",
+      "page": 1,
+      "bounds": [
+        237.77,
+        746.27,
+        308.21,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-5",
+      "month": 8,
+      "startDate": "2027-08-11",
+      "endDate": "2027-08-13",
+      "primary": "7",
+      "secondary": "6B",
+      "rawSecondary": "6b",
+      "page": 1,
+      "bounds": [
+        309.41,
+        746.27,
+        379.87,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-6",
+      "month": 8,
+      "startDate": "2027-08-14",
+      "endDate": "2027-08-16",
+      "primary": "8",
+      "secondary": "7B",
+      "rawSecondary": "7b",
+      "page": 1,
+      "bounds": [
+        381.07,
+        746.27,
+        451.51,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-7",
+      "month": 8,
+      "startDate": "2027-08-17",
+      "endDate": "2027-08-19",
+      "primary": "9",
+      "secondary": "8B",
+      "rawSecondary": "8b",
+      "page": 1,
+      "bounds": [
+        452.71,
+        746.27,
+        523.15,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-8",
+      "month": 8,
+      "startDate": "2027-08-20",
+      "endDate": "2027-08-22",
+      "primary": "1",
+      "secondary": "9B",
+      "rawSecondary": "9b",
+      "page": 1,
+      "bounds": [
+        524.35,
+        746.27,
+        594.82,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-9",
+      "month": 8,
+      "startDate": "2027-08-23",
+      "endDate": "2027-08-25",
+      "primary": "2",
+      "secondary": "1C",
+      "rawSecondary": "1c",
+      "page": 1,
+      "bounds": [
+        596.02,
+        746.27,
+        666.46,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-10",
+      "month": 8,
+      "startDate": "2027-08-26",
+      "endDate": "2027-08-28",
+      "primary": "3",
+      "secondary": "2C",
+      "rawSecondary": "2c",
+      "page": 1,
+      "bounds": [
+        667.66,
+        746.27,
+        738.12,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-08-cell-11",
+      "month": 8,
+      "startDate": "2027-08-29",
+      "endDate": "2027-08-31",
+      "primary": "4",
+      "secondary": "3C",
+      "rawSecondary": "3c",
+      "page": 1,
+      "bounds": [
+        739.32,
+        746.27,
+        809.16,
+        773.12
+      ]
+    },
+    {
+      "id": "2027-09-cell-1",
+      "month": 9,
+      "startDate": "2027-09-01",
+      "endDate": "2027-09-03",
+      "primary": "5",
+      "secondary": "4C",
+      "rawSecondary": "4c",
+      "page": 1,
+      "bounds": [
+        71.3,
+        832.07,
+        141.02,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-2",
+      "month": 9,
+      "startDate": "2027-09-04",
+      "endDate": "2027-09-06",
+      "primary": "6",
+      "secondary": "5C",
+      "rawSecondary": "5c",
+      "page": 1,
+      "bounds": [
+        142.22,
+        832.07,
+        212.69,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-3",
+      "month": 9,
+      "startDate": "2027-09-07",
+      "endDate": "2027-09-09",
+      "primary": "7",
+      "secondary": "6C",
+      "rawSecondary": "6c",
+      "page": 1,
+      "bounds": [
+        213.89,
+        832.07,
+        284.33,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-4",
+      "month": 9,
+      "startDate": "2027-09-10",
+      "endDate": "2027-09-12",
+      "primary": "8",
+      "secondary": "7C",
+      "rawSecondary": "7c",
+      "page": 1,
+      "bounds": [
+        285.53,
+        832.07,
+        355.97,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-5",
+      "month": 9,
+      "startDate": "2027-09-13",
+      "endDate": "2027-09-15",
+      "primary": "9",
+      "secondary": "8C",
+      "rawSecondary": "8c",
+      "page": 1,
+      "bounds": [
+        357.17,
+        832.07,
+        427.63,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-6",
+      "month": 9,
+      "startDate": "2027-09-16",
+      "endDate": "2027-09-18",
+      "primary": "1",
+      "secondary": "9C",
+      "rawSecondary": "9c",
+      "page": 1,
+      "bounds": [
+        428.83,
+        832.07,
+        499.27,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-7",
+      "month": 9,
+      "startDate": "2027-09-19",
+      "endDate": "2027-09-21",
+      "primary": "2",
+      "secondary": "1D",
+      "rawSecondary": "1d",
+      "page": 1,
+      "bounds": [
+        500.47,
+        832.07,
+        570.94,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-8",
+      "month": 9,
+      "startDate": "2027-09-22",
+      "endDate": "2027-09-24",
+      "primary": "3",
+      "secondary": "2D",
+      "rawSecondary": "2d",
+      "page": 1,
+      "bounds": [
+        572.14,
+        832.07,
+        642.58,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-9",
+      "month": 9,
+      "startDate": "2027-09-25",
+      "endDate": "2027-09-27",
+      "primary": "4",
+      "secondary": "3D",
+      "rawSecondary": "3d",
+      "page": 1,
+      "bounds": [
+        643.78,
+        832.07,
+        714.22,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-09-cell-10",
+      "month": 9,
+      "startDate": "2027-09-28",
+      "endDate": "2027-09-30",
+      "primary": "5",
+      "secondary": "4D",
+      "rawSecondary": "4d",
+      "page": 1,
+      "bounds": [
+        715.42,
+        832.07,
+        785.28,
+        858.92
+      ]
+    },
+    {
+      "id": "2027-10-cell-1",
+      "month": 10,
+      "startDate": "2027-10-01",
+      "endDate": "2027-10-03",
+      "primary": "6",
+      "secondary": "5D",
+      "rawSecondary": "5d",
+      "page": 1,
+      "bounds": [
+        71.3,
+        917.87,
+        141.02,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-2",
+      "month": 10,
+      "startDate": "2027-10-04",
+      "endDate": "2027-10-06",
+      "primary": "7",
+      "secondary": "6D",
+      "rawSecondary": "6d",
+      "page": 1,
+      "bounds": [
+        142.22,
+        917.87,
+        212.69,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-3",
+      "month": 10,
+      "startDate": "2027-10-07",
+      "endDate": "2027-10-09",
+      "primary": "8",
+      "secondary": "7D",
+      "rawSecondary": "7d",
+      "page": 1,
+      "bounds": [
+        213.89,
+        917.87,
+        284.33,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-4",
+      "month": 10,
+      "startDate": "2027-10-10",
+      "endDate": "2027-10-12",
+      "primary": "9",
+      "secondary": "8D",
+      "rawSecondary": "8d",
+      "page": 1,
+      "bounds": [
+        285.53,
+        917.87,
+        355.97,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-5",
+      "month": 10,
+      "startDate": "2027-10-13",
+      "endDate": "2027-10-15",
+      "primary": "1",
+      "secondary": "9D",
+      "rawSecondary": "9d",
+      "page": 1,
+      "bounds": [
+        357.17,
+        917.87,
+        427.63,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-6",
+      "month": 10,
+      "startDate": "2027-10-16",
+      "endDate": "2027-10-18",
+      "primary": "2",
+      "secondary": "1A",
+      "rawSecondary": "1a",
+      "page": 1,
+      "bounds": [
+        428.83,
+        917.87,
+        499.27,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-7",
+      "month": 10,
+      "startDate": "2027-10-19",
+      "endDate": "2027-10-21",
+      "primary": "3",
+      "secondary": "2A",
+      "rawSecondary": "2a",
+      "page": 1,
+      "bounds": [
+        500.47,
+        917.87,
+        570.94,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-8",
+      "month": 10,
+      "startDate": "2027-10-22",
+      "endDate": "2027-10-24",
+      "primary": "4",
+      "secondary": "3A",
+      "rawSecondary": "3a",
+      "page": 1,
+      "bounds": [
+        572.14,
+        917.87,
+        642.58,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-9",
+      "month": 10,
+      "startDate": "2027-10-25",
+      "endDate": "2027-10-27",
+      "primary": "5",
+      "secondary": "4A",
+      "rawSecondary": "4a",
+      "page": 1,
+      "bounds": [
+        643.78,
+        917.87,
+        714.22,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-10",
+      "month": 10,
+      "startDate": "2027-10-28",
+      "endDate": "2027-10-30",
+      "primary": "6",
+      "secondary": "5A",
+      "rawSecondary": "5a",
+      "page": 1,
+      "bounds": [
+        715.42,
+        917.87,
+        785.88,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-10-cell-11",
+      "month": 10,
+      "startDate": "2027-10-31",
+      "endDate": "2027-10-31",
+      "primary": "7",
+      "secondary": "6A",
+      "rawSecondary": "6a",
+      "page": 1,
+      "bounds": [
+        787.08,
+        917.87,
+        809.16,
+        944.75
+      ]
+    },
+    {
+      "id": "2027-11-cell-1",
+      "month": 11,
+      "startDate": "2027-11-01",
+      "endDate": "2027-11-02",
+      "primary": "7",
+      "secondary": "6A",
+      "rawSecondary": "6a",
+      "page": 1,
+      "bounds": [
+        71.3,
+        1003.7,
+        117.14,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-2",
+      "month": 11,
+      "startDate": "2027-11-03",
+      "endDate": "2027-11-05",
+      "primary": "8",
+      "secondary": "7A",
+      "rawSecondary": "7a",
+      "page": 1,
+      "bounds": [
+        118.34,
+        1003.7,
+        188.81,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-3",
+      "month": 11,
+      "startDate": "2027-11-06",
+      "endDate": "2027-11-08",
+      "primary": "9",
+      "secondary": "8A",
+      "rawSecondary": "8a",
+      "page": 1,
+      "bounds": [
+        190.01,
+        1003.7,
+        260.45,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-4",
+      "month": 11,
+      "startDate": "2027-11-09",
+      "endDate": "2027-11-11",
+      "primary": "1",
+      "secondary": "9A",
+      "rawSecondary": "9a",
+      "page": 1,
+      "bounds": [
+        261.65,
+        1003.7,
+        332.09,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-5",
+      "month": 11,
+      "startDate": "2027-11-12",
+      "endDate": "2027-11-14",
+      "primary": "2",
+      "secondary": "1B",
+      "rawSecondary": "1b",
+      "page": 1,
+      "bounds": [
+        333.29,
+        1003.7,
+        403.75,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-6",
+      "month": 11,
+      "startDate": "2027-11-15",
+      "endDate": "2027-11-17",
+      "primary": "3",
+      "secondary": "2B",
+      "rawSecondary": "2b",
+      "page": 1,
+      "bounds": [
+        404.95,
+        1003.7,
+        475.39,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-7",
+      "month": 11,
+      "startDate": "2027-11-18",
+      "endDate": "2027-11-20",
+      "primary": "4",
+      "secondary": "3B",
+      "rawSecondary": "3b",
+      "page": 1,
+      "bounds": [
+        476.59,
+        1003.7,
+        547.06,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-8",
+      "month": 11,
+      "startDate": "2027-11-21",
+      "endDate": "2027-11-23",
+      "primary": "5",
+      "secondary": "4B",
+      "rawSecondary": "4b",
+      "page": 1,
+      "bounds": [
+        548.26,
+        1003.7,
+        618.7,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-9",
+      "month": 11,
+      "startDate": "2027-11-24",
+      "endDate": "2027-11-26",
+      "primary": "6",
+      "secondary": "5B",
+      "rawSecondary": "5b",
+      "page": 1,
+      "bounds": [
+        619.9,
+        1003.7,
+        690.34,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-10",
+      "month": 11,
+      "startDate": "2027-11-27",
+      "endDate": "2027-11-29",
+      "primary": "7",
+      "secondary": "6B",
+      "rawSecondary": "6b",
+      "page": 1,
+      "bounds": [
+        691.54,
+        1003.7,
+        762.0,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-11-cell-11",
+      "month": 11,
+      "startDate": "2027-11-30",
+      "endDate": "2027-11-30",
+      "primary": "8",
+      "secondary": "7B",
+      "rawSecondary": "7b",
+      "page": 1,
+      "bounds": [
+        763.2,
+        1003.7,
+        785.28,
+        1030.55
+      ]
+    },
+    {
+      "id": "2027-12-cell-1",
+      "month": 12,
+      "startDate": "2027-12-01",
+      "endDate": "2027-12-02",
+      "primary": "8",
+      "secondary": "7B",
+      "rawSecondary": "7b",
+      "page": 1,
+      "bounds": [
+        71.3,
+        1089.49,
+        117.14,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-2",
+      "month": 12,
+      "startDate": "2027-12-03",
+      "endDate": "2027-12-05",
+      "primary": "9",
+      "secondary": "8B",
+      "rawSecondary": "8b",
+      "page": 1,
+      "bounds": [
+        118.34,
+        1089.49,
+        188.81,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-3",
+      "month": 12,
+      "startDate": "2027-12-06",
+      "endDate": "2027-12-08",
+      "primary": "1",
+      "secondary": "9B",
+      "rawSecondary": "9b",
+      "page": 1,
+      "bounds": [
+        190.01,
+        1089.49,
+        260.45,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-4",
+      "month": 12,
+      "startDate": "2027-12-09",
+      "endDate": "2027-12-11",
+      "primary": "2",
+      "secondary": "1C",
+      "rawSecondary": "1c",
+      "page": 1,
+      "bounds": [
+        261.65,
+        1089.49,
+        332.09,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-5",
+      "month": 12,
+      "startDate": "2027-12-12",
+      "endDate": "2027-12-14",
+      "primary": "3",
+      "secondary": "2C",
+      "rawSecondary": "2c",
+      "page": 1,
+      "bounds": [
+        333.29,
+        1089.49,
+        403.75,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-6",
+      "month": 12,
+      "startDate": "2027-12-15",
+      "endDate": "2027-12-17",
+      "primary": "4",
+      "secondary": "3C",
+      "rawSecondary": "3c",
+      "page": 1,
+      "bounds": [
+        404.95,
+        1089.49,
+        475.39,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-7",
+      "month": 12,
+      "startDate": "2027-12-18",
+      "endDate": "2027-12-20",
+      "primary": "5",
+      "secondary": "4C",
+      "rawSecondary": "4c",
+      "page": 1,
+      "bounds": [
+        476.59,
+        1089.49,
+        547.06,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-8",
+      "month": 12,
+      "startDate": "2027-12-21",
+      "endDate": "2027-12-23",
+      "primary": "6",
+      "secondary": "5C",
+      "rawSecondary": "5c",
+      "page": 1,
+      "bounds": [
+        548.26,
+        1089.49,
+        618.7,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-9",
+      "month": 12,
+      "startDate": "2027-12-24",
+      "endDate": "2027-12-26",
+      "primary": "7",
+      "secondary": "6C",
+      "rawSecondary": "6c",
+      "page": 1,
+      "bounds": [
+        619.9,
+        1089.49,
+        690.34,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-10",
+      "month": 12,
+      "startDate": "2027-12-27",
+      "endDate": "2027-12-29",
+      "primary": "8",
+      "secondary": "7C",
+      "rawSecondary": "7c",
+      "page": 1,
+      "bounds": [
+        691.54,
+        1089.49,
+        762.0,
+        1116.35
+      ]
+    },
+    {
+      "id": "2027-12-cell-11",
+      "month": 12,
+      "startDate": "2027-12-30",
+      "endDate": "2027-12-31",
+      "primary": "9",
+      "secondary": "8C",
+      "rawSecondary": "8c",
+      "page": 1,
+      "bounds": [
+        763.2,
+        1089.49,
+        809.16,
+        1116.35
+      ]
+    }
+  ]
+}

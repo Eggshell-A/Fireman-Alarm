@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import 'fake-indexeddb/auto';
+import {buildReminderPlan} from '../src/domain/nativeAlarm/reminders';
+import {finalScheduleResolver} from '../src/services/schedule';
+import {demoProfile} from '../src/services/demo';
+import {addDays,atHongKong} from '../src/domain/clock';
+import {parseDateKey} from '../src/domain/validation/date';
+import {openAppDatabase} from '../src/storage/db';
+import {stores} from '../src/storage/schema';
+import {saveProfile} from '../src/services/operations';
+import {NativeAlarmCoordinator} from '../src/services/nativeAlarm/coordinator';
+import type {NativeAlarmAdapter} from '../src/services/nativeAlarm/adapter';
+import type {NativeReminder} from '../src/domain/nativeAlarm/reminders';
+const today=parseDateKey('2026-12-31');
+const days=Array.from({length:24},(_,i)=>finalScheduleResolver.resolve(addDays(today,i-3),demoProfile,[]));
+const settings={id:'notifications' as const,tomorrowDuty:{enabled:true,time:'20:00'},doubleRotaReminder:{enabled:true,time:'18:00'}};
+const now=atHongKong(today,'10:00');
+const plan=buildReminderPlan(days,settings,now);
+assert(plan.length>0);
+assert(plan.every(x=>x.kind==='tomorrow-duty'));
+assert(plan.length<=28);
+for(const item of plan){
+ const target=days.find(d=>d.date===item.targetDate)!;
+ assert.equal(item.triggerInstant,atHongKong(addDays(item.targetDate,-1),'20:00'));
+ assert(target.effectiveWorkItems.some(w=>w.date===target.date));
+}
+assert.deepEqual(buildReminderPlan(days,{...settings,tomorrowDuty:{...settings.tomorrowDuty,enabled:false}},now),[]);
+assert.equal(new Set(plan.map(x=>x.id)).size,plan.length);
+const db=await openAppDatabase('validation');for(const store of stores)await db.clear(store);await saveProfile(db,demoProfile);await db.put('notifications',settings);db.close();
+let scheduled:NativeReminder[]=[];
+const adapter={getCapabilities:async()=>({platform:'ios',mode:'alarmkit',permission:'not-requested',notification:'authorized',soundAvailable:true}),listScheduled:async()=>[],readEventJournal:async()=>[],syncReminders:async(items:NativeReminder[])=>{scheduled=items;},requestReminderAuthorization:async()=>{}} as unknown as NativeAlarmAdapter;
+const coordinator=new NativeAlarmCoordinator(adapter,'validation');await coordinator.sync(now);assert(scheduled.length>0);assert(scheduled.every(item=>item.kind==='tomorrow-duty'));
+const db2=await openAppDatabase('validation');await db2.put('notifications',{...settings,tomorrowDuty:{...settings.tomorrowDuty,enabled:false}});db2.close();await coordinator.sync(now);assert.deepEqual(scheduled,[]);
+console.log('reminder plan and synchronization passed');

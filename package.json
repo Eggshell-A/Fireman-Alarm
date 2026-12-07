@@ -1,0 +1,40 @@
+{
+  "name": "fire-rota-pwa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "validate": "node --import tsx scripts/validate.ts",
+    "validate:phase2": "node --import tsx scripts/validate-phase2.ts",
+    "validate:phase3": "node --import tsx scripts/validate-phase3.ts",
+    "validate:phase4": "node --import tsx scripts/validate-phase4.ts",
+    "validate:phase5": "node --import tsx scripts/validate-phase5.ts",
+    "validate:phase6": "node --import tsx scripts/validate-phase6.ts",
+    "validate:phase7": "node --import tsx scripts/validate-phase7.ts",
+    "validate:phase8": "node --import tsx scripts/validate-phase8.ts",
+    "validate:phase9": "node --import tsx scripts/validate-phase9.ts"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/ios": "^8.5.3",
+    "idb": "^8.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.3",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "~5.7.3",
+    "vite": "^6.1.0",
+    "vite-plugin-pwa": "^0.21.1"
+  }
+}

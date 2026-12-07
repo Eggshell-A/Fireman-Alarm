@@ -1,0 +1,95 @@
+import 'fake-indexeddb/auto';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {DayDetail} from '../src/features/calendar/DayDetail';
+import {HistoryList} from '../src/features/records/HistoryList';
+import {ModificationForm} from '../src/features/calendar/ModificationForm';
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {openAppDatabase} from '../src/storage/db';
+import {stores} from '../src/storage/schema';
+import {saveProfile,changeOperation,saveNote} from '../src/services/operations';
+import {saveGlobalAlarmState,resetAllUserData} from '../src/services/settings';
+import {readCalendarSnapshot,previewModification} from '../src/services/calendar';
+import {finalScheduleResolver as resolver} from '../src/services/schedule';
+import {demoProfile} from '../src/services/demo';
+import {baselineDays} from '../src/data/baseline/2027';
+import {alarmDescription,buildMonthView,operationLabels} from '../src/domain/schedule/calendarView';
+import {buildDashboard,getWidgetSummary,rangeScheduleSummary,monthlyScheduleSummary,doubleRotaGroups,nextRotaOccurrence} from '../src/domain/schedule/dashboard';
+import {snapshotToken} from '../src/domain/schedule/modification';
+import {canUndoHistory,historyLabel,historyRows,historyStatus,sortedHistory} from '../src/domain/history';
+import {atHongKong} from '../src/domain/clock';
+import type {DateKey,ManualOverride,AlarmConfig} from '../src/domain/types';
+const checks:string[]=[],dates=baselineDays.map(d=>d.date),base=JSON.stringify(baselineDays),key=(d:string)=>d as DateKey;
+let db=await openAppDatabase('validation');for(const store of stores)await db.clear(store);await saveProfile(db,demoProfile);
+const alarms:AlarmConfig[]=[true,false,true].map((enabled,i)=>({id:`alarm-${i}`,name:`測試 ${i}`,time:`0${6+i}:00`,enabled,ringtone:{kind:'builtin',id:'default'},vibration:true,snoozeMinutes:5,maxSnoozes:1}));for(const a of alarms)await db.put('alarms',a);
+const opBase={id:'input',status:'active' as const};
+const cr:ManualOverride={...opBase,type:'rota-swap',originalRotaOffDate:key('2027-01-01'),newRotaOffDate:key('2027-01-10'),rotaSlot:'primary'};
+const cd:ManualOverride={...opBase,type:'change-duty',sourceDate:key('2027-01-07'),targetDate:key('2027-01-06'),counterpartyTeam:'C'};
+const special:ManualOverride={...opBase,type:'special-duty',date:key('2027-01-03'),dutyType:'訓練',alarm:{mode:'existing-alarm',alarmIds:['alarm-1']}};
+async function add(op:ManualOverride){const s=await readCalendarSnapshot(db);const r=await changeOperation(db,{kind:'add',operation:op,requirePreview:true,expectedToken:snapshotToken(s)});assert(r.ok,JSON.stringify(r));return r.historyId;}
+const crId=await add(cr),cdId=await add(cd),specialId=await add(special);
+assert.equal(operationLabels['rota-swap'],'CR');
+let s=await readCalendarSnapshot(db);
+assert.equal(resolver.crTargetIssues(cr.originalRotaOffDate,key('2027-01-13'),demoProfile,s.overrides).length,0);
+for(const target of ['2027-01-02','2027-01-04','2027-01-07','2027-01-10','2027-03-13'])assert(resolver.crTargetIssues(cr.originalRotaOffDate,key(target),demoProfile,s.overrides).length,target);
+for(const target of ['2027-01-02','2027-01-04','2027-01-07','2027-03-13']){
+ const before=await readCalendarSnapshot(db);const r=await changeOperation(db,{kind:'add',operation:{...cr,originalRotaOffDate:key('2027-01-28'),newRotaOffDate:key(target)},requirePreview:true,expectedToken:snapshotToken(before)});assert(!r.ok,target);assert.deepEqual(await readCalendarSnapshot(db),before);
+}
+checks.push('CR eligible dates: original Watch, current Final Duty, no rota/operation Off, same cycle, no conflicts; save revalidates atomically');
+let days=dates.map(d=>resolver.resolve(d,s.profile,s.overrides));
+const next=nextRotaOccurrence(days,s.profile,key('2027-01-05'))!;assert.equal(next.date,cr.newRotaOffDate);assert.deepEqual(next.codes,['5']);assert.equal(next.daysAway,5);assert.equal(nextRotaOccurrence(days,s.profile,key('2027-01-01'))?.date,'2027-01-04');
+checks.push('Next Rota excludes CR original Duty and includes destination with correct rota code/distance');
+const specialState=resolver.resolve(special.date,s.profile,s.overrides);assert.equal(alarmDescription(specialState,alarms).alarms[0].enabled,false);
+assert.equal(alarmDescription({...specialState,specialDutyAlarm:{mode:'custom',config:alarms[0]}},alarms).alarms.length,1);
+assert.equal(alarmDescription(specialState,alarms,true).alarms.length,0);assert.equal(alarmDescription({...specialState,specialDutyAlarm:{mode:'custom',config:alarms[0]}},alarms,true).alarms.length,0);
+const alarmHistory=await add({...opBase,type:'alarm-off',date:special.date});s=await readCalendarSnapshot(db);const suppression=s.overrides.find(o=>o.type==='alarm-off')!;
+assert.equal(resolver.resolve(special.date,s.profile,s.overrides).finalDutyState,'Duty');assert.equal(alarmDescription(resolver.resolve(special.date,s.profile,s.overrides),alarms).alarms.length,0);
+const beforePause=await db.getAll('alarms'),opsBefore=await db.getAll('overrides');await saveGlobalAlarmState(db,true);assert.deepEqual(await db.getAll('alarms'),beforePause);assert.deepEqual(await db.getAll('overrides'),opsBefore);
+s=await readCalendarSnapshot(db);let model=buildDashboard(resolver,s,dates,atHongKong('2027-01-03','05:00'));assert(!model.nextAlarm);assert(model.globallyPaused);assert(!getWidgetSummary(model).nextAlarm);assert(getWidgetSummary(model).globallyPaused);
+db.close();db=await openAppDatabase('validation');assert.equal((await db.get('profiles','profile'))?.globalAlarmState?.globallyPaused,true);assert.deepEqual(await db.getAll('alarms'),beforePause);
+const live=await openAppDatabase('live'),demo=await openAppDatabase('demo');await saveProfile(live,demoProfile);await saveProfile(demo,demoProfile);await saveGlobalAlarmState(demo,true);assert.equal((await live.get('profiles','profile'))?.globalAlarmState?.globallyPaused,undefined);
+await saveGlobalAlarmState(db,false);assert.deepEqual((await db.getAll('alarms')).map(a=>a.enabled),[true,false,true]);assert.deepEqual(await db.getAll('overrides'),opsBefore);
+checks.push('Global Pause suppresses normal/custom/referenced eligibility, preserves ON/OFF/ON and day Alarm Off; reopen persistence, Demo isolation and Widget');
+s=await readCalendarSnapshot(db);days=dates.map(d=>resolver.resolve(d,s.profile,s.overrides));let stats=rangeScheduleSummary(days,s.overrides,'2027-01-01','2027-01-31');assert.equal(stats.dutyCount+stats.offCount+stats.specialDutyCount,31);assert.equal(stats.cdCount,1);assert.equal(stats.swapCount,1);assert.equal(stats.specialDutyCount,1);assert.equal(stats.alarmOffCount,1);assert.deepEqual(stats,monthlyScheduleSummary(days,s.overrides,'2027-01'));
+const year=rangeScheduleSummary(days,s.overrides,'2027-01-01','2027-12-31');assert.equal(year.dutyCount+year.offCount+year.specialDutyCount,365);assert.equal(year.doubleRotaCount,doubleRotaGroups(days).length);assert.equal(year.cdCount,1);assert.equal(year.swapCount,1);
+const cancel=await changeOperation(db,{kind:'cancel-alarm',id:suppression.id});assert(cancel.ok);s=await readCalendarSnapshot(db);days=dates.map(d=>resolver.resolve(d,s.profile,s.overrides));assert.equal(rangeScheduleSummary(days,s.overrides,'2027-01-01','2027-01-31').alarmOffCount,0);assert.equal(alarmDescription(resolver.resolve(special.date,s.profile,s.overrides),alarms).alarms[0].id,'alarm-1');
+assert((await changeOperation(db,{kind:'undo',historyId:cancel.historyId})).ok);s=await readCalendarSnapshot(db);assert(resolver.resolve(special.date,s.profile,s.overrides).alarmSuppressed);
+// Only Final Duty allows the formal single-day switch command.
+const offAttempt=await changeOperation(db,{kind:'add',operation:{...opBase,type:'alarm-off',date:key('2027-01-02')},requirePreview:true,expectedToken:snapshotToken(s)});assert(!offAttempt.ok);
+assert((await changeOperation(db,{kind:'undo',historyId:alarmHistory})).ok);const normalHistory=await add({...opBase,type:'alarm-off',date:key('2027-01-13')});s=await readCalendarSnapshot(db);assert.equal(resolver.resolve('2027-01-13',s.profile,s.overrides).finalDutyState,'Duty');assert(resolver.resolve('2027-01-13',s.profile,s.overrides).alarmSuppressed);
+checks.push('Single-day normal/Special toggle adds suppression without schedule mutation; cancel and Undo cancel work; Off rejects formal toggle; statistics count active days, not history');
+const specialBefore=s.overrides.find(o=>o.type==='special-duty')!;const offSpecial=await add({...opBase,type:'alarm-off',date:special.date});s=await readCalendarSnapshot(db);assert.deepEqual(s.overrides.find(o=>o.id===specialBefore.id),specialBefore);
+const month=buildMonthView(resolver,s.profile,s.overrides,[],2027,1,dates);assert(month.days.find(d=>d.date===special.date)?.badges.includes('Special'));assert(month.days.every(d=>!d.badges.includes('Alarm Off')&&!d.badges.includes('🔔')));
+assert((await changeOperation(db,{kind:'undo',historyId:offSpecial})).ok);
+checks.push('Calendar retains Special/Duty and rota badges but no alarm indicators');
+s=await readCalendarSnapshot(db);const old=s.overrides.find(o=>o.type==='change-duty')!;const replacement={...cd,targetDate:key('2027-01-08'),counterpartyTeam:'B' as const};const plan=await previewModification(db,replacement,[old.id]);assert(plan.ok);const replaced=await changeOperation(db,{kind:'replace',operation:replacement,replaceIds:[old.id],expectedToken:plan.token});assert(replaced.ok);s=await readCalendarSnapshot(db);
+assert.equal(historyStatus(s.history.find(h=>h.id===cdId)!,s.overrides),'已取代');assert(!canUndoHistory(s.history.find(h=>h.id===cdId)!,s.overrides));assert.equal(historyLabel(s.history.find(h=>h.id===crId)!),'CR');assert.equal(historyRows(s.history.find(h=>h.id===crId)!).length,2);assert.equal(historyRows(s.history.find(h=>h.id===crId)!)[0].before,'Off');assert.equal(historyRows(s.history.find(h=>h.id===crId)!)[0].after,'Duty');assert.equal(sortedHistory(s.history)[0].id,replaced.historyId);
+assert((await changeOperation(db,{kind:'undo',historyId:crId})).ok);s=await readCalendarSnapshot(db);assert.equal(historyStatus(s.history.find(h=>h.id===crId)!,s.overrides),'已復原');assert(!canUndoHistory(s.history.find(h=>h.id===crId)!,s.overrides));assert(s.overrides.some(o=>o.type==='change-duty'&&o.status==='active'));assert(s.overrides.some(o=>o.type==='special-duty'&&o.status==='active'));
+const count=s.history.length;await saveNote(db,'2027-01-03','Phase 6 備註');assert.equal((await db.getAll('history')).length,count);
+days=dates.map(d=>resolver.resolve(d,s.profile,s.overrides));stats=rangeScheduleSummary(days,s.overrides,'2027-01-01','2027-01-31');assert.equal(stats.cdCount,1);assert.equal(stats.swapCount,0);
+assert((await changeOperation(db,{kind:'undo',historyId:specialId})).ok);s=await readCalendarSnapshot(db);days=dates.map(d=>resolver.resolve(d,s.profile,s.overrides));assert.equal(rangeScheduleSummary(days,s.overrides,'2027-01-01','2027-12-31').specialDutyCount,0);
+checks.push('History CR label/readable before-after/multiple dates, replaced/reverted retained, selected old Undo preserves later operations; no redo; notes excluded; effective stats exclude reverted/replaced');
+// Undo a cancellation cannot reactivate an old suppression over a later active suppression.
+s=await readCalendarSnapshot(db);const normal=s.overrides.find(o=>o.type==='alarm-off'&&o.date==='2027-01-13'&&o.status==='active')!;const cancelled=await changeOperation(db,{kind:'cancel-alarm',id:normal.id});assert(cancelled.ok);await add({...opBase,type:'alarm-off',date:key('2027-01-13')});const beforeConflict=await readCalendarSnapshot(db);const failed=await changeOperation(db,{kind:'undo',historyId:cancelled.historyId});assert(!failed.ok);assert(failed.conflicts.some(c=>c.dates.includes(key('2027-01-13'))&&c.oldModification&&c.currentModification));assert.deepEqual(await readCalendarSnapshot(db),beforeConflict);
+checks.push('Undo dependent conflict returns dates/old/current/reason/options and leaves all records unchanged');
+s=await readCalendarSnapshot(db);
+const presentation=renderToStaticMarkup(createElement(HistoryList,{history:s.history,overrides:s.overrides,onUndo:async()=>undefined}));
+assert(presentation.includes('CR'));assert(!presentation.includes('rota-swap'));assert(!presentation.includes('Redo'));
+for(const h of s.history)assert(!presentation.includes(h.createdAt));
+const noAction=async()=>undefined;
+const view=buildMonthView(resolver,s.profile,s.overrides,[],2027,1,dates);
+function detail(date:string){return renderToStaticMarkup(createElement(DayDetail,{day:view.days.find(d=>d.date===date)!,snapshot:{...s,notes:[]},onBack:()=>{},onAction:()=>{},onDisableAlarm:noAction,onCancelAlarm:noAction,onUndo:noAction,onSaveNote:noAction,onDeleteNote:noAction}));}
+assert(!detail('2027-01-02').includes('role="switch"'));assert(detail('2027-01-02').includes('休假日沒有鬧鐘'));
+assert(detail('2027-01-13').includes('aria-checked="false"'));assert(detail('2027-01-16').includes('aria-checked="true"'));
+assert.match(detail('2027-01-13'),/<button role="switch"[^>]*>開啟<\/button>/);
+assert.match(detail('2027-01-16'),/<button role="switch"[^>]*>關閉<\/button>/);
+assert.match(detail('2027-01-16'),/<details class="day-history"><summary>當日歷史紀錄<\/summary>/);
+
+const form=renderToStaticMarkup(createElement(ModificationForm,{date:key('2027-01-01'),action:{kind:'rota-swap',label:'CR',slot:'primary'},snapshot:{...s,notes:[]},onClose:()=>{},onPreview:async()=>({ok:false as const,conflicts:[]}),onCommit:async()=>({ok:true})}));
+assert(form.includes('2027-01-10 · A隊 Duty'));assert(!form.includes('value="2027-01-04"'));assert(!form.includes('value="2027-01-07"'));assert(!form.includes('value="2027-03-13"'));
+checks.push('Rendered UI: CR select only eligible dates, Off day has no switch, Duty switch follows day suppression, formal History hides timestamps/internal labels');
+const retained=await readCalendarSnapshot(db);db.close();db=await openAppDatabase('validation');assert.deepEqual(await readCalendarSnapshot(db),retained);assert((await db.getAll('notes')).length);assert.equal(JSON.stringify(baselineDays),base);
+db.close();live.close();demo.close();await resetAllUserData();for(const ns of ['live','demo','validation'] as const){const fresh=await openAppDatabase(ns);assert.equal(await fresh.get('profiles','profile'),undefined);fresh.close();}
+checks.push('All Phase 6 records survive close/reopen; Reset clears independent pause flag in all namespaces; immutable 2027 baseline');
+writeFileSync('docs/phase-6-validation.json',JSON.stringify({status:'passed',checks},null,2));console.log(JSON.stringify({status:'passed',checks},null,2));

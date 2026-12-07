@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import 'fake-indexeddb/auto';
+import {deleteAlarm} from '../src/services/settings';
+import {openDB} from 'idb';
+import {openAppDatabase} from '../src/storage/db';
+import {DB_VERSION} from '../src/storage/schema';
+import {demoProfile} from '../src/services/demo';
+import {finalScheduleResolver} from '../src/services/schedule';
+import {getEffectiveAlarmOccurrences} from '../src/domain/alarmRuntime/occurrences';
+import {atHongKong} from '../src/domain/clock';
+import {buildNativeAlarmPlan,diffNativePlan,nativeAlarmId,toNativePlannedAlarm} from '../src/domain/nativeAlarm/plan';
+import {assessNativeHealth} from '../src/domain/nativeAlarm/health';
+import {mergeNativeJournal} from '../src/domain/nativeAlarm/journal';
+import {shouldStartPwaScheduler} from '../src/domain/nativeAlarm/ownership';
+import {nativeDeliveryGaps} from '../src/domain/nativeAlarm/delivery';
+import type {AlarmConfig,ManualOverride} from '../src/domain/types';
+
+const checks:string[]=[];
+const alarm:AlarmConfig={id:'wake',name:'當值',time:'06:30',enabled:true,ringtone:{kind:'builtin',id:'default'},vibration:true,snoozeMinutes:5,maxSnoozes:1};
+const base={status:'active' as const};
+function select(date:string,ops:ManualOverride[]=[],alarms=[alarm],paused=false){return getEffectiveAlarmOccurrences([finalScheduleResolver.resolve(date,demoProfile,ops)],alarms,paused);}
+const normal=select('2027-01-07');const now=atHongKong('2027-01-06','00:00');const plan=buildNativeAlarmPlan(normal,now);
+assert.equal(plan.alarms.length,1);assert.equal(plan.alarms[0].triggerInstant,atHongKong('2027-01-07','06:30'));
+assert.equal(plan.alarms[0].hongKongDateTime,'2027-01-07T06:30:00+08:00');assert.equal(plan.alarms[0].workType,'Normal Duty');
+assert.equal(plan.alarms[0].nativeId,nativeAlarmId(normal[0].occurrenceId));assert.match(plan.alarms[0].nativeId,/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);checks.push('stable native plan and Hong Kong instant');
+for(const zone of ['Asia/Hong_Kong','Asia/Tokyo','Europe/London']){process.env.TZ=zone;assert.equal(toNativePlannedAlarm(normal[0]).triggerInstant,atHongKong('2027-01-07','06:30'));assert.equal(toNativePlannedAlarm(normal[0]).hongKongDateTime,'2027-01-07T06:30:00+08:00');}
+for(const date of ['2027-03-27','2027-03-28','2027-10-30','2027-10-31']){const instant=atHongKong(date,'08:00');for(const zone of ['Asia/Hong_Kong','Asia/Tokyo','Europe/London']){process.env.TZ=zone;assert.equal(instant,atHongKong(date,'08:00'));}}
+checks.push('HK/Tokyo/London and London DST boundaries');
+const cd:ManualOverride={...base,id:'cd',type:'change-duty',sourceDate:'2027-01-07' as never,targetDate:'2027-01-06' as never,counterpartyTeam:'C'};
+assert.equal(toNativePlannedAlarm(select('2027-01-06',[cd])[0]).workType,'CD');
+const cr:ManualOverride={...base,id:'cr',type:'rota-swap',rotaSlot:'primary',originalRotaOffDate:'2027-01-01' as never,newRotaOffDate:'2027-01-07' as never};
+assert.equal(toNativePlannedAlarm(select('2027-01-01',[cr])[0]).workType,'CR');
+const special:ManualOverride={...base,id:'special',type:'special-duty',date:'2027-01-02' as never,startTime:'21:00',endTime:'09:00',endNextDay:true,alarm:{mode:'custom',config:alarm,day:'next-day'}};
+assert.equal(toNativePlannedAlarm(select('2027-01-02',[special])[0]).hongKongDateTime,'2027-01-03T06:30:00+08:00');
+const dsoa:ManualOverride={...base,id:'dsoa',type:'dsoa',date:'2027-01-03' as never,source:'Second Off',startTime:'21:00',endTime:'09:00',endNextDay:true,alarm:{mode:'custom',config:alarm,day:'next-day'}};
+assert.equal(toNativePlannedAlarm(select('2027-01-03',[dsoa])[0]).workType,'DSOA');
+assert.equal(buildNativeAlarmPlan(select('2027-01-07',[],[alarm],true),now).alarms.length,0);
+assert.equal(select('2027-01-07',[{...base,id:'off',type:'alarm-off',date:'2027-01-07' as never}]).length,0);
+checks.push('Normal/CD/CR/Special/DSOA, global pause and Alarm Off');
+const desired=plan.alarms[0];const projected={...desired,verificationStatus:'projected' as const,metadataVersion:'new'};
+assert.deepEqual(diffNativePlan([projected],[desired]).metadata.map(x=>x.nativeId),[desired.nativeId]);assert.equal(diffNativePlan([projected],[desired]).update.length,0);
+assert.deepEqual(diffNativePlan([desired],[]).add.map(x=>x.nativeId),[desired.nativeId]);assert.deepEqual(diffNativePlan([],[desired]).cancel,[desired.nativeId]);
+assert.deepEqual(diffNativePlan([{...desired,occurrenceVersion:'changed'}],[desired]).update.map(x=>x.nativeId),[desired.nativeId]);checks.push('diff add/update/metadata/cancel without full replacement');
+const renamed=toNativePlannedAlarm({...normal[0],alarmLabel:'新標籤'});assert.equal(diffNativePlan([renamed],[desired]).update.length,1);
+const cap={platform:'ios' as const,mode:'alarmkit' as const,permission:'authorized' as const,notification:'authorized' as const,soundAvailable:true};
+const empty={add:[],update:[],metadata:[],cancel:[]};assert.equal(assessNativeHealth(plan,1,empty,cap).state,'Healthy');assert.equal(assessNativeHealth(plan,0,{...empty,add:[desired]},cap).state,'Needs Sync');assert.equal(assessNativeHealth(plan,0,empty,{...cap,permission:'denied'}).state,'Permission Required');assert.equal(assessNativeHealth(plan,1,empty,{...cap,mode:'ios-notification'}).state,'Limited');checks.push('health states require permission and actual schedule match');
+assert.equal(assessNativeHealth(plan,1,empty,{...cap,platform:'android',mode:'android-exact',notification:'denied'}).state,'Permission Required');
+const event={eventId:'e1',occurrenceId:normal[0].occurrenceId,kind:'triggered' as const,at:desired.triggerInstant+1000,platform:'ios' as const};
+const once=mergeNativeJournal([], [event],normal);const twice=mergeNativeJournal(once,[event],normal);assert.equal(once.length,1);assert.deepEqual(twice,once);assert.equal(once[0].runtimeSource,'native-ios');
+assert.equal(mergeNativeJournal([],[{...event,occurrenceSnapshot:normal[0]}],[]).length,1);
+const stop=mergeNativeJournal(twice,[{...event,eventId:'e2',kind:'snoozed',at:event.at+1000},{...event,eventId:'e3',kind:'stopped',at:event.at+5000}],normal);assert.equal(stop[0].status,'stopped');assert.equal(stop[0].snoozeDueAt,event.at+1000+300000);assert.equal(stop[0].runtimeSource,'native-ios');checks.push('journal dedupe, five-minute snooze and immutable source');
+assert.equal(shouldStartPwaScheduler(true),false);assert.equal(shouldStartPwaScheduler(false),true);checks.push('native/PWA scheduler ownership');
+for(const minute of [29,30,31]){const gaps=nativeDeliveryGaps([desired],new Set([desired.occurrenceId]),[],new Set(),desired.triggerInstant+minute*60000);assert.equal(gaps.catchUp.length,minute<=30?1:0);assert.equal(gaps.missed.length,minute>30?1:0);}
+assert.equal(nativeDeliveryGaps([desired],new Set([desired.occurrenceId]),once,new Set(),desired.triggerInstant+29*60000).catchUp.length,0);
+assert.equal(nativeDeliveryGaps([desired],new Set([desired.occurrenceId]),[],new Set([desired.nativeId]),desired.triggerInstant+29*60000).catchUp.length,0);
+checks.push('native 29/30/31-minute reconciliation and delivered/scheduled evidence');
+assert.equal(DB_VERSION,6);const legacy=await openDB('fire-rota-validation',4,{upgrade(db){for(const name of ['profiles','overrides','history','notes','alarms','notifications','demo','official','runtime','alarmLogs'])db.createObjectStore(name,{keyPath:'id'});}});await legacy.put('alarmLogs',{...once[0],runtimeSource:undefined});legacy.close();
+const migrated=await openAppDatabase('validation');assert.equal((await migrated.get('alarmLogs',once[0].id))?.runtimeSource,'pwa');assert(migrated.objectStoreNames.contains('nativePlan'));migrated.close();checks.push('v4 to v6 Alarm Log source migration and native plan store');
+const phase8=await openDB('fire-rota-demo',5,{upgrade(db){for(const name of ['profiles','overrides','history','notes','alarms','notifications','demo','official','runtime','alarmLogs'])db.createObjectStore(name,{keyPath:'id'});}});await phase8.put('alarmLogs',{...once[0],runtimeSource:undefined});phase8.close();
+const upgradedPhase8=await openAppDatabase('demo');assert.equal((await upgradedPhase8.get('alarmLogs',once[0].id))?.runtimeSource,'pwa');upgradedPhase8.close();checks.push('v5 Phase 8 Alarm Log source migration');
+const db=await openAppDatabase('validation');
+const linked={mode:'existing-alarm' as const,alarmIds:[alarm.id]};
+const unrelated={...alarm,id:'keep',time:'07:30'};
+await db.put('alarms',alarm);
+await db.put('alarms',unrelated);
+await db.put('overrides',{...special,endDate:'2027-01-04' as never,alarm:linked});
+await db.put('overrides',{...dsoa,date:'2027-01-05' as never,alarm:linked});
+async function currentPlan(){
+ const overrides=await db.getAll('overrides');
+ const alarms=await db.getAll('alarms');
+ const dates=['2027-01-02','2027-01-03','2027-01-04','2027-01-05','2027-01-07'];
+ return buildNativeAlarmPlan(dates.flatMap(date=>select(date,overrides,alarms)),atHongKong('2027-01-01','00:00')).alarms;
+}
+const before=await currentPlan();
+const removed=before.filter(item=>item.sourceAlarmId===alarm.id);
+assert.equal(removed.filter(item=>item.workType==='Special Duty').length,1);
+assert.equal(removed.filter(item=>item.workType==='DSOA').length,1);
+assert(removed.some(item=>item.workType==='Normal Duty'));
+await deleteAlarm(db,alarm.id);
+const after=await currentPlan();
+assert(after.length>0);
+assert.deepEqual(after,before.filter(item=>item.sourceAlarmId===unrelated.id));
+assert.deepEqual(diffNativePlan(after,before).cancel.sort(),removed.map(item=>item.nativeId).sort());
+assert.equal(await db.count('overrides'),2);
+assert.equal(await db.count('alarmLogs'),1);
+db.close();
+checks.push('deleting a linked alarm cancels normal, multi-day and DSOA occurrences while retaining other alarms, work and logs');
+console.log(JSON.stringify({status:'passed',checks},null,2));
