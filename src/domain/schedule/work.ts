@@ -25,9 +25,6 @@ export function isRotaSwapOrigin(r:FinalScheduleResolution){
 export function isRotaSwapOff(r:FinalScheduleResolution){
  return r.finalDutyState==='Off'&&r.appliedOverrides.some(op=>op.type==='rota-swap'&&op.newRotaOffDate===r.date);
 }
-export function hasRotaSwapDsoa(r:FinalScheduleResolution){
- return isRotaSwapOff(r)&&r.effectiveWorkItems.some(work=>work.kind==='dsoa');
-}
 export function allowsDsoaSource(r:FinalScheduleResolution){
  return isRotaSwapOff(r)||r.systemState==='Off'&&!r.appliedOverrides.some(op=>op.type==='change-duty'||op.type==='rota-swap');
 }

@@ -87,8 +87,9 @@ assert.match(detail('2027-01-16'),/<button role="switch"[^>]*>關閉<\/button>/)
 assert.match(detail('2027-01-16'),/<details class="day-history"><summary>當日歷史紀錄<\/summary>/);
 
 const form=renderToStaticMarkup(createElement(ModificationForm,{date:key('2027-01-01'),action:{kind:'rota-swap',label:'CR',slot:'primary'},snapshot:{...s,notes:[]},onClose:()=>{},onPreview:async()=>({ok:false as const,conflicts:[]}),onCommit:async()=>({ok:true})}));
-assert(form.includes('2027-01-10 · A隊 Duty'));assert(!form.includes('value="2027-01-04"'));assert(!form.includes('value="2027-01-07"'));assert(!form.includes('value="2027-03-13"'));
-checks.push('Rendered UI: CR select only eligible dates, Off day has no switch, Duty switch follows day suppression, formal History hides timestamps/internal labels');
+assert.match(form,/<optgroup label="2027年1月">[^]*?<option value="2027-01-10">2027-01-10 · 星期日 · Rota /);
+assert(!form.includes('value="2027-01-04"'));assert(!form.includes('value="2027-01-07"'));assert(!form.includes('value="2027-03-13"'));
+checks.push('Rendered UI: CR select groups eligible dates by month, Off day has no switch, Duty switch follows day suppression, formal History hides timestamps/internal labels');
 const retained=await readCalendarSnapshot(db);db.close();db=await openAppDatabase('validation');assert.deepEqual(await readCalendarSnapshot(db),retained);assert((await db.getAll('notes')).length);assert.equal(JSON.stringify(baselineDays),base);
 db.close();live.close();demo.close();await resetAllUserData();for(const ns of ['live','demo','validation'] as const){const fresh=await openAppDatabase(ns);assert.equal(await fresh.get('profiles','profile'),undefined);fresh.close();}
 checks.push('All Phase 6 records survive close/reopen; Reset clears independent pause flag in all namespaces; immutable 2027 baseline');

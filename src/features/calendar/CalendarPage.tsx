@@ -9,7 +9,6 @@ import {finalScheduleResolver} from '../../services/schedule';
 import {changeOperation,renameSpecialDuty,saveNote} from '../../services/operations';
 import {datesForYear} from '../../domain/schedule/projection';
 import {buildMonthView,hongKongToday,moveMonth,swipeMonthDelta,type DayAction} from '../../domain/schedule/calendarView';
-import {hasRotaSwapDsoa} from '../../domain/schedule/work';
 import {snapshotToken,type ModificationPlan} from '../../domain/schedule/modification';
 import {DayDetail} from './DayDetail';
 import type {RuntimeView} from '../../services/alarmRuntime/engine';
@@ -91,8 +90,7 @@ export function CalendarPage({space,onDataChanged,entry,runtimeView}:{space:Data
   const hasDsoa=d.resolution?.effectiveWorkItems.some(w=>w.kind==='dsoa');
   let label:string=state??'—';
   if(d.resolution&&state==='Off'){
-   if(d.badges.includes('CR'))label=hasRotaSwapDsoa(d.resolution)?'Duty':'Off';
-   else if(d.badges.includes('V')||d.badges.includes('S'))label='Duty Off';
+   if(d.badges.includes('V')||d.badges.includes('S'))label='Duty Off';
    else if(hasDsoa)label='DSOA';
   }
   return <button key={d.date} data-date={d.date} aria-label={`${d.date} ${label} ${d.badges.join(' ')}${visibleRota.length?` Rota ${visibleRota.join(' ')}`:''}${d.notes.length?' 有備註':''}${d.resolution?.isPublicHoliday?' 公眾假期':''}`} className={`calendar-cell ${d.resolution?.effectiveWorkItems.length?'is-duty':'is-off'} ${d.date===today?'is-today':''}`} onClick={()=>setSelected(d.date)}><span className={d.redDate?'day-number red-date':'day-number'}>{d.day}</span><strong className="cell-state">{label}</strong><span className="cell-badges">{visibleRota.map(code=><span className="mini-badge rota-code-badge" key={code}>{code}</span>)}{d.badges.map(b=><span className="mini-badge" key={b}>{b}</span>)}{d.notes.length>0&&<span className="mini-badge" title="有 Notes">✎</span>}{d.resolution?.isPublicHoliday&&<span className="holiday-dot" title="公眾假期">假</span>}</span></button>;})}

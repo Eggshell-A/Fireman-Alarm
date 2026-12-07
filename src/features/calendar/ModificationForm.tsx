@@ -1,13 +1,13 @@
 import {vacationDetails,vacationPeriods,vacationWindow} from '../../domain/schedule/vacation';
 import {datesForYear} from '../../domain/schedule/projection';
 import {baseScheduleResolver,finalScheduleResolver} from '../../services/schedule';
-import {dsoaAfterRotaSwapNotice,hasRotaSwapDsoa,isRotaSwapOff,defaultClaimTimeOff,defaultDsoaPreset,resolvedDsoaSource,dsoaPresets,interval,formatDuration,specialDutyMinutes,timeOffSpan,timeOffLabel,timeOffPurpose,countedTimeOffMinutes,workInterval} from '../../domain/schedule/work';
+import {dsoaAfterRotaSwapNotice,isRotaSwapOff,defaultClaimTimeOff,defaultDsoaPreset,resolvedDsoaSource,dsoaPresets,interval,formatDuration,specialDutyMinutes,timeOffSpan,timeOffLabel,timeOffPurpose,countedTimeOffMinutes,workInterval} from '../../domain/schedule/work';
 import {actualRotaOff} from '../../domain/schedule/dashboard';
 import {addDays} from '../../domain/clock';
 import {getEffectiveAlarmOccurrences} from '../../domain/alarmRuntime/occurrences';
 import {historyDateSummary} from '../../domain/history';
 import {cycleFor} from '../../domain/schedule/cycle';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import type {AlarmConfig,DateKey,DomainConflict,FinalScheduleResolution,ManualOverride,RotaCode,Team,Vacation} from '../../domain/types';
 import type {CalendarSnapshot} from '../../services/calendar';
 import type {DayAction} from '../../domain/schedule/calendarView';
@@ -56,7 +56,6 @@ function previewPeriod(op:ManualOverride){
  }
 }
 function previewDuty(r:FinalScheduleResolution){
- if(hasRotaSwapDsoa(r))return 'Duty + DSOA';
  const kinds=[...new Set(r.effectiveWorkItems.map(w=>w.kind==='normalDuty'?'Duty':w.kind==='specialDuty'?'Special Duty':'DSOA'))];
  return kinds.join(' + ')||'Duty Off';
 }
@@ -172,11 +171,39 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
  async function preview(ids:string[]=[]){setBusy(true);setError('');try{const result=await onPreview(operation(),ids.length?ids:existing?[existing.id]:[]);if(result.ok){setPlan(result);setConflicts([]);}else{setConflicts(result.conflicts);setPlan(undefined);}}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  async function save(){if(!plan)return;setBusy(true);try{const result=await onCommit(plan,claimAfterSave);if(result.ok){if(!claimAfterSave)onClose();}else{setPlan(undefined);setConflicts(result.conflicts??[]);}}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const cdChoices=[addDays(date,-1),addDays(date,1)].flatMap(d=>{try{return [{date:d,team:finalScheduleResolver.resolve(d,snapshot.profile).base.dutyTeam}];}catch{return [];}});
- const cycle=cycleFor(date);const crChoices=action.kind==='rota-swap'?[...new Set([Number(cycle.start.slice(0,4)),Number(cycle.end.slice(0,4))])].flatMap(datesForYear).filter(d=>d>=cycle.start&&d<=cycle.end&&!finalScheduleResolver.crTargetIssues(date,d,snapshot.profile,snapshot.overrides.filter(o=>o.id!==existing?.id)).length).map(date=>({date})):[];
+ const {start:cycleStart,end:cycleEnd}=cycleFor(date);
+ const crChoicesByMonth=useMemo(()=>{
+  const groups=new Map<string,{date:DateKey;label:string}[]>();
+  if(action.kind!=='rota-swap')return groups;
+  const overrides=snapshot.overrides.filter(op=>op.id!==existing?.id);
+  const years=new Set([Number(cycleStart.slice(0,4)),Number(cycleEnd.slice(0,4))]);
+  for(const candidate of [...years].flatMap(datesForYear)){
+   if(candidate<cycleStart||candidate>cycleEnd||finalScheduleResolver.crTargetIssues(date,candidate,snapshot.profile,overrides).length)continue;
+   const month=candidate.slice(0,7);
+   const weekday='日一二三四五六'[new Date(`${candidate}T00:00:00Z`).getUTCDay()];
+   const codes=baseScheduleResolver.resolve(candidate,snapshot.profile.team).rota.sourceCells.map(cell=>`${cell.primary} / ${cell.secondary}`).join('、');
+   const choice={date:candidate,label:`${candidate} · 星期${weekday} · Rota ${codes}`};
+   const choices=groups.get(month);
+   if(choices)choices.push(choice);
+   else groups.set(month,[choice]);
+  }
+  return groups;
+ },[action.kind,cycleStart,cycleEnd,date,existing?.id,snapshot.overrides,snapshot.profile]);
  const slotLabel=action.slot==='primary'?snapshot.profile.rota.primary:`${snapshot.profile.rota.secondary.number}${snapshot.profile.rota.secondary.suffix}`;
  return <Sheet title={action.label} onClose={()=>{if(!busy)onClose();}}><fieldset disabled={busy}>{plan?<><ModificationPreview plan={plan}/>{claimAfterSave&&<p>儲存後設定 Claim Time-off。</p>}<div className="actions"><button onClick={()=>setPlan(undefined)}>返回修改</button><button className="primary" onClick={()=>void save()}>確認儲存{plan.replaceIds.length?'並取代':''}</button></div></>:<><p>原日期：<b>{existing?.type==='special-duty'?existing.date:date}</b></p>
  {action.kind==='change-duty'&&<><label>新的 Duty 日期<select value={target} onChange={e=>{setTarget(e.target.value);const choice=cdChoices.find(c=>c.date===e.target.value);if(choice)setTeam(choice.team);}}><option value="">選擇相鄰更份</option>{cdChoices.map(c=><option key={c.date} value={c.date}>{c.date} · {c.team}隊</option>)}</select></label><p>只可選前一天或後一天的其他隊別更份。未確認年份的日期不提供。</p><label>對方姓名（選填）<input value={name} onChange={e=>setName(e.target.value)}/></label></>}
- {action.kind==='rota-swap'&&<><p>已選取你的 Rota {slotLabel}（Rota {action.slot==='primary'?'1':'2'}）。</p><label>新的休假日期<select value={target} onChange={e=>{setTarget(e.target.value);setCounterRota('');}}><option value="">選擇可用的當值日</option>{crChoices.map(d=><option key={d.date} value={d.date}>{d.date} · {snapshot.profile.team}隊 Duty · Rota {d.date&&finalScheduleResolver.resolve(d.date,snapshot.profile).rota.sourceCells.map(c=>`${c.primary} / ${c.secondary}`).join('、')}</option>)}</select></label><label>對方姓名／編號（選填）<input value={name} onChange={e=>setName(e.target.value)}/></label><label>對方 Rota<select value={counterRota} onChange={e=>setCounterRota(e.target.value)}><option value="">留空</option>{target&&finalScheduleResolver.resolve(target,snapshot.profile).rota.sourceCells.flatMap(c=>[c.primary,c.secondary]).filter((v,i,a)=>a.indexOf(v)===i).map(code=><option key={code} value={code}>{code}</option>)}</select></label><p className="muted">請自行確認對方該日為可交換的 Rota Off。新休假日須為自己 Watch 的 Final Duty，沒有其他排班衝突，且在同一 cycle（{cycleFor(date).start} 至 {cycleFor(date).end}）。</p></>}
+ {action.kind==='rota-swap'&&<>
+  <p>已選取你的 Rota {slotLabel}（Rota {action.slot==='primary'?'1':'2'}）。</p>
+  <label>新的休假日期<select value={target} disabled={!crChoicesByMonth.size} onChange={e=>{setTarget(e.target.value);setCounterRota('');}}>
+   <option value="">{crChoicesByMonth.size?'選擇可用的當值日':'同一 Cycle 沒有可交換的當值日'}</option>
+   {[...crChoicesByMonth].map(([month,choices])=><optgroup key={month} label={`${month.slice(0,4)}年${Number(month.slice(5))}月`}>
+    {choices.map(choice=><option key={choice.date} value={choice.date}>{choice.label}</option>)}
+   </optgroup>)}
+  </select></label>
+  <label>對方姓名／編號（選填）<input value={name} onChange={e=>setName(e.target.value)}/></label>
+  <label>對方 Rota<select value={counterRota} onChange={e=>setCounterRota(e.target.value)}><option value="">留空</option>{target&&finalScheduleResolver.resolve(target,snapshot.profile).rota.sourceCells.flatMap(c=>[c.primary,c.secondary]).filter((v,i,a)=>a.indexOf(v)===i).map(code=><option key={code} value={code}>{code}</option>)}</select></label>
+  <p className="muted">請自行確認對方該日可交換。清單只列同一 Cycle（{cycleStart} 至 {cycleEnd}）內可選的本隊當值日。</p>
+ </>}
  {action.kind==='special-duty'&&<>
  <label>結束日期<input type="date" min={specialStartDate} value={specialEndDate} onChange={e=>{
   const end=e.target.value;

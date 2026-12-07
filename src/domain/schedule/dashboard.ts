@@ -7,7 +7,7 @@ import {alarmDescription,detectDoubleRota,matchedRotaLabels,operationLabels} fro
 import {addDays,atHongKong,DUTY_START} from '../clock';
 import {hongKongToday} from './calendarView';
 import {operationRuleIssues} from './cycle';
-import {hasRotaSwapDsoa,isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
+import {isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
 import type {WorkItem} from '../types';
 import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {RuntimeRecord} from '../alarmRuntime/types';
@@ -50,7 +50,7 @@ export function statusReasons(r:FinalScheduleResolution|undefined,p:UserProfile,
  const reasons:string[]=[];
  if(r.reasons.some(reason=>reason.startsWith('rota:')))reasons.push(`原 Rota ${matchedRotaLabels(r,p).join(' / ')} 休假`);
  else reasons.push(`${r.appliedOverrides.some(o=>o.type!=='alarm-off')?'原本':''}${r.originalDutyState==='Duty'?'正常輪值':'正常休息'}`);
- for(const op of r.appliedOverrides){if(op.type!=='dsoa'&&r.reasons.includes(`${op.type}:${op.id}`))reasons.push(op.type==='alarm-off'?'Alarm Off · 只抑制鬧鐘':`${operationLabels[op.type]} → ${r.finalDutyState==='Duty'||hasRotaSwapDsoa(r)?'當值':'休假'}`);}
+ for(const op of r.appliedOverrides){if(op.type!=='dsoa'&&r.reasons.includes(`${op.type}:${op.id}`))reasons.push(op.type==='alarm-off'?'Alarm Off · 只抑制鬧鐘':`${operationLabels[op.type]} → ${r.finalDutyState==='Duty'?'當值':'休假'}`);}
  if(r.effectiveWorkItems.some(w=>w.kind==='dsoa'))reasons.push('DSOA · 額外當值');
  if(groups.some(g=>g.dates.includes(r.date)))reasons.push('Double Rota · 雙 Rota');
  return reasons;
@@ -60,10 +60,8 @@ export function effectiveOperations(days:FinalScheduleResolution[],ops:ManualOve
  return ops.filter(o=>isActive(o)&&!o.replacedBy&&affectedDates(o).every(d=>byDate.get(d)?.appliedOverrides.some(a=>a.id===o.id)));
 }
 export function countsAsDutyDay(day:FinalScheduleResolution){
- return hasRotaSwapDsoa(day)||(
-  day.effectiveWorkItems.some(work=>work.kind==='normalDuty')&&
-  !day.effectiveWorkItems.some(work=>work.kind==='specialDuty')
- );
+ return day.effectiveWorkItems.some(work=>work.kind==='normalDuty')&&
+  !day.effectiveWorkItems.some(work=>work.kind==='specialDuty');
 }
 
 export function countsSpecialDuty(op:Extract<ManualOverride,{type:'special-duty'}>,byDate:ReadonlyMap<string,FinalScheduleResolution>){

@@ -15,7 +15,7 @@ import {GroupedHistory} from './HistoryList';
 import type {RuntimeView} from '../../services/alarmRuntime/engine';
 import {Sheet} from '../calendar/ModificationForm';
 import {affectedDates} from '../../domain/schedule/finalSchedule';
-import {formatDuration,hasRotaSwapDsoa,interval,countedTimeOffMinutes,timeOffLabel,timeOffSpan,specialDutyMinutes} from '../../domain/schedule/work';
+import {formatDuration,interval,countedTimeOffMinutes,timeOffLabel,timeOffSpan,specialDutyMinutes} from '../../domain/schedule/work';
 import type {ManualOverride} from '../../domain/types';
 
 type DetailLabel='Duty'|'Off'|'Rota'|'Vacation'|'Sick Leave'|'自訂'|'CD'|'CR'|'Special Duty'|'DSOA'|'Claim Time-off'|'Time-off';
@@ -47,7 +47,7 @@ export function RecordsPage({space,onDataChanged,runtimeView}:{space:DatabaseNam
  const customEvents=customEventsInRange(s.notes,start,end);
  const dayRows:Partial<Record<DetailLabel,DetailRow[]>>={
   自訂:customEvents.map(event=>({id:event.id,title:event.customEvent.name,...customEventDisplay(event),note:event.customEvent.note})),
-  Duty:subset.filter(countsAsDutyDay).map(d=>({id:d.date,title:hasRotaSwapDsoa(d)?'Duty · CR／DSOA':'Duty',period:d.date})),
+  Duty:subset.filter(countsAsDutyDay).map(d=>({id:d.date,title:'Duty',period:d.date})),
   Off:subset.filter(countsAsOffDay).map(d=>({id:d.date,title:'Off',period:d.date})),
   Rota:subset.filter(actualRotaOff).map(d=>({
    id:d.date,title:matchedRotaLabels(d,s.profile).join(' / ')||'換假 Rota',period:d.date

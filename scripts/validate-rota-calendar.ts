@@ -75,7 +75,7 @@ const crDayStats=(ops:typeof active)=>rangeScheduleSummary([resolver.resolve(fro
 const withoutDsoa=crDayStats(snapshot.overrides);
 assert.deepEqual([withoutDsoa.dutyCount,withoutDsoa.offCount,withoutDsoa.rotaCount],[0,1,1]);
 const withDsoa=crDayStats(active);
-assert.deepEqual([withDsoa.dutyCount,withDsoa.offCount,withDsoa.rotaCount,withDsoa.swapCount,withDsoa.dsoaCount],[1,0,0,1,1]);
+assert.deepEqual([withDsoa.dutyCount,withDsoa.offCount,withDsoa.rotaCount,withDsoa.swapCount,withDsoa.dsoaCount],[0,0,0,1,1]);
 const sick={id:'sick',type:'sick-leave',status:'active',date:from} as const;
 assert(!actualRotaOff(resolver.resolve(from,demoProfile,[...snapshot.overrides,sick])),'XR stays exchanged even if Sick Leave creates a day off');
 const oldSwap=active.find(o=>o.type==='rota-swap')!;
@@ -102,7 +102,8 @@ const restore=await changeOperation(db,{kind:'undo',historyId:savedReplacement.h
 assert(restore.ok,JSON.stringify(restore));
 assert.equal((await db.get('overrides',savedDsoaId))?.status,'active');
 assert.equal((await db.get('overrides',savedClaimId))?.status,'active');
-assert.equal(crDayStats(await db.getAll('overrides')).dutyCount,1);
+const restoredStats=crDayStats(await db.getAll('overrides'));
+assert.deepEqual([restoredStats.dutyCount,restoredStats.dsoaCount],[0,1]);
 const june=await month(6);
 assert.deepEqual(june.days.find(d=>d.date==='2027-06-01')?.rotaCodes,['B1_9c']);
 assert.deepEqual(june.days.find(d=>d.date==='2027-06-04')?.rotaCodes,['B2_1d']);
