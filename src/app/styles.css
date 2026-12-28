@@ -342,3 +342,8 @@ input, select, textarea, fieldset, .controls > * { min-width: 0; max-width: 100%
 }
 .mini-badge.rota-code-badge { background: #f4dbff; color: #681384; border-color: #e7b8f8; white-space: nowrap; }
 :root[data-theme=dark] .mini-badge.rota-code-badge { background: #452151; color: #f3cdff; border-color: #79418b; }
+
+.alarm-pause-banner{max-width:940px;margin:10px auto 0;padding:10px 16px;border-inline-start:3px solid #cb8230;background:rgba(218,146,49,.12);line-height:1.55;font-size:.9rem}
+.alarm-pause-banner span{display:block}
+.alarm-pause-notice h2{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.alarm-pause-notice p:last-child{margin-bottom:0}

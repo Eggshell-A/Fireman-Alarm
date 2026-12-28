@@ -1,3 +1,4 @@
+import {specialAlarmBeforeStart} from '../alarms';
 import type {AlarmConfig,DateKey,FinalScheduleResolution,WorkAlarm} from '../types';
 import {addDays,atHongKong} from '../clock';
 import type {EffectiveAlarmOccurrence,AlarmWorkType,RuntimeRecord} from './types';
@@ -21,7 +22,9 @@ export function getEffectiveAlarmOccurrences(days:FinalScheduleResolution[],norm
    const reason:AlarmWorkType=work.kind==='specialDuty'?'Special Duty':work.kind==='dsoa'?'DSOA':r.appliedOverrides.some(o=>o.type==='change-duty'&&o.targetDate===r.date)?'CD':r.appliedOverrides.some(o=>o.type==='rota-swap'&&o.originalRotaOffDate===r.date)?'CR':'Normal Duty';
    if(work.kind==='normalDuty'&&work.vacationTargetId&&!evening&&(work.date!==r.date||work.startTime!=='09:00'))continue;
    const selected=evening?(evening.eveningAlarm?.enabled?[{alarm:evening.eveningAlarm,day:'same-day' as const}]:[]):work.kind==='normalDuty'?normal.filter(a=>a.enabled).map(alarm=>({alarm,day:'same-day' as const})):workAlarms(op?.type==='special-duty'?op.alarm:op?.type==='dsoa'?op.alarm:undefined,normal);
-   for(const {alarm,day} of selected){const triggerDate=day==='next-day'?addDays(r.date,1):r.date;
+   for(const {alarm,day} of selected){
+    if(!evening&&op?.type==='special-duty'&&!specialAlarmBeforeStart(op,alarm.time))continue;
+    const triggerDate=day==='next-day'?addDays(r.date,1):r.date;
     const triggerDateTime=atHongKong(triggerDate,alarm.time);
     out.push({occurrenceId:`${work.id}|${alarm.id}|${triggerDateTime}`,sourceAlarmId:alarm.id,workItemId:work.id,scheduleDate:r.date,triggerDate,triggerDateTime,alarmLabel:alarm.name,alarmType:work.kind==='normalDuty'?'normal':work.kind==='specialDuty'?'special':'dsoa',workType:reason,workStartTime:work.startTime,workEndTime:work.endTime,workEndNextDay:work.endNextDay,sound:alarm.ringtone,vibration:alarm.vibration,verificationStatus:r.verificationStatus??'verified',snoozeMinutes:5,maxSnoozes:1,sourceOperationId:work.sourceOperationId});
    }

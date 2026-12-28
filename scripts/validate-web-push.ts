@@ -33,8 +33,10 @@ const handlers=new Map<string,(event:unknown)=>void>();
 const displayed:{title:string;options:NotificationOptions}[]=[];
 const opened:string[]=[];
 const appUrl='https://fire-rota.example';
-const worker=readFileSync(new URL('../src/sw.js',import.meta.url),'utf8').split('\n').slice(1).join('\n');
+const worker=readFileSync(new URL('../src/sw.js',import.meta.url),'utf8').split('\n').filter(line=>!line.startsWith('import ')).join('\n');
+function loadWorker(pwaAlarmsPaused:boolean){
 runInNewContext(worker,{
+ pwaAlarmsPaused,
  URL,precacheAndRoute:()=>{},cleanupOutdatedCaches:()=>{},
  self:{
   addEventListener:(name:string,handler:(event:unknown)=>void)=>handlers.set(name,handler),
@@ -43,6 +45,8 @@ runInNewContext(worker,{
   clients:{matchAll:async()=>[],openWindow:async(url:string)=>{opened.push(url);}},
  }
 });
+}
+loadWorker(false);
 let pending:Promise<unknown>|undefined;
 const waitUntil=(promise:Promise<unknown>)=>{pending=promise;};
 handlers.get('push')!({data:{json:()=>({type:'duty-reminder',id:'test-1',date})},waitUntil});
@@ -57,3 +61,9 @@ handlers.get('push')!({data:{json:()=>{throw new Error('malformed');}},waitUntil
 await pending;
 assert.equal(displayed.length,2,'show a visible notification even if the delivery payload is unreadable');
 console.log('Web Push worker: visible notification, duplicate tag and duty link passed');
+
+loadWorker(true);
+handlers.get('push')!({data:{json:()=>({type:'duty-reminder',id:'legacy',date})},waitUntil});
+await pending;
+assert.equal(displayed.length,2,'do not display a paused duty notification');
+console.log('Paused worker ignored pending duty push');

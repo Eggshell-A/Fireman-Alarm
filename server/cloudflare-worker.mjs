@@ -1,7 +1,8 @@
 import {DurableObject} from 'cloudflare:workers';
 import {openCloudflarePushQueue} from './cloudflare-queue.mjs';
 import {sendWebPush} from './cloudflare-sender.mjs';
-import {fail,maxBody,reminderLifetime,tokenPattern,validateJobs,validateSubscription} from './push-validation.mjs';
+import {fail,maxBody,reminderLifetime,tokenPattern,validateSchedule,scheduleReceipt,validateSubscription} from './push-validation.mjs';
+import {pwaAlarmsPaused} from '../src/pwaAlarmPolicy.js';
 
 const apiPath='/api/web-push/';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -46,7 +47,7 @@ export class PushQueue extends DurableObject {
   return this.ctx.blockConcurrencyWhile(async()=>{
    const current=await this.ctx.storage.getAlarm();
    const result=callback();
-   const next=this.queue.nextAlarm();
+   const next=pwaAlarmsPaused?null:this.queue.nextAlarm();
    if(next!==current){
     if(next===null)await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(next);
@@ -60,10 +61,11 @@ export class PushQueue extends DurableObject {
    const pathname=new URL(request.url).pathname;
    if(pathname===apiPath+'register'){
     if(request.method!=='POST')return methodNotAllowed();
-    if(!configured(this.env))throw fail(503);
+    if(pwaAlarmsPaused||!configured(this.env))throw fail(503);
     const body=await jsonBody(request);
     const subscription=validateSubscription(body.subscription);
-    const token=await this.mutate(()=>this.queue.register(subscription));
+    const token=await this.mutate(()=>pwaAlarmsPaused?undefined:this.queue.register(subscription));
+    if(!token)throw fail(503);
     return json({token},201);
    }
    if(pathname===apiPath+'schedule'){
@@ -74,11 +76,11 @@ export class PushQueue extends DurableObject {
      return new Response(null,{status:204,headers});
     }
     if(request.method!=='PUT')return methodNotAllowed();
-    if(!configured(this.env))throw fail(503);
-    const {jobs}=await jsonBody(request);
-    const scheduled=validateJobs(jobs,Date.now());
-    if(!await this.mutate(()=>this.queue.replace(token,scheduled)))throw fail(401);
-    return json({scheduled:scheduled.length});
+    if(pwaAlarmsPaused||!configured(this.env))throw fail(503);
+    const schedule=validateSchedule(await jsonBody(request),Date.now());
+    const retained=await this.mutate(()=>pwaAlarmsPaused?undefined:this.queue.replace(token,schedule.jobs,schedule.endpoint));
+    if(retained===undefined)throw fail(503);
+    return json(scheduleReceipt(schedule,retained));
    }
    return json({error:404},404);
   }catch(error){
@@ -89,9 +91,9 @@ export class PushQueue extends DurableObject {
  }
 
  async alarm(){
-  const jobs=await this.mutate(()=>this.queue.claimDue(Date.now()));
+  const jobs=await this.mutate(()=>pwaAlarmsPaused?[]:this.queue.claimDue(Date.now()));
   await Promise.all(jobs.map(async job=>{
-   if(!this.queue.isLeased(job))return;
+   if(pwaAlarmsPaused||!this.queue.isLeased(job))return;
    const remaining=job.at+reminderLifetime-Date.now();
    if(remaining<=0){await this.mutate(()=>this.queue.finish(job));return;}
    try{
@@ -115,9 +117,10 @@ export default {
   const pathname=new URL(request.url).pathname;
   if(pathname===apiPath+'config'){
    if(request.method!=='GET')return methodNotAllowed();
-   return configured(env)?json({publicKey:env.PUSH_VAPID_PUBLIC_KEY}):json({error:503},503);
+   return !pwaAlarmsPaused&&configured(env)?json({publicKey:env.PUSH_VAPID_PUBLIC_KEY}):json({error:503},503);
   }
   if(pathname===apiPath+'register'||pathname===apiPath+'schedule'){
+   if(pwaAlarmsPaused&&request.method!=='DELETE')return json({error:503},503);
    return env.PUSH_QUEUE.getByName('reminders').fetch(request);
   }
   if(pathname.startsWith('/api/'))return json({error:404},404);

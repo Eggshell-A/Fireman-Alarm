@@ -35,7 +35,7 @@ export interface Vacation extends Operation {type:'vacation';date:DateKey;workIt
 export interface SickLeave extends Operation {type:'sick-leave';date:DateKey}
 export type ManualOverride=SickLeave|Vacation|ChangeDuty|RotaSwap|SpecialDuty|AlarmOverride|Dsoa|TimeOff;
 export interface WorkItem {id:string;kind:'normalDuty'|'specialDuty'|'dsoa';date:DateKey;endDate?:DateKey;startTime:string;endTime:string;endNextDay:boolean;sourceOperationId?:string;vacationTargetId?:string}
-export interface HistoryEntry {id:string;operationId:string;operationType:ManualOverride['type']|'cancel-alarm-off'|'cancel-vacation'|'undo';affectedDates:DateKey[];beforeSummary:string;afterSummary:string;targetEntityIds:string[];undoStatus:'active'|'undone';undoOf?:string;createdAt:string;reverted?:boolean;sequence?:number;replacedBy?:string;replacedOperationIds?:string[];invalidatedByOperationId?:string;invalidationReason?:string;baseVerificationStatus?:VerificationStatus}
+export interface HistoryEntry {id:string;operationId:string;operationType:ManualOverride['type']|'cancel-alarm-off'|'cancel-vacation'|'undo';affectedDates:DateKey[];beforeSummary:string;afterSummary:string;targetEntityIds:string[];undoStatus:'active'|'undone';undoOf?:string;createdAt:string;reverted?:boolean;sequence?:number;replacedBy?:string;replacedOperationIds?:string[];restoredInvalidations?:{id:string;by:string}[];invalidatedByOperationId?:string;invalidationReason?:string;baseVerificationStatus?:VerificationStatus}
 export interface CustomEventDetails {
  name:string;endDate:DateKey;unit:'count'|'days'|'hours';note:string;
  timing?:{pattern:'continuous'|'daily';start:string;end:string;overnight:boolean};

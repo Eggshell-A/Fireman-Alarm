@@ -27,9 +27,9 @@ export function dayActions(r:FinalScheduleResolution):DayAction[]{
   if(r.rotaMatch.length)for(const slot of r.rotaMatch)actions.push({kind:'rota-swap',label:`CR · Rota ${slot==='primary'?'1':'2'}`,slot});
  }else if(duty.type==='change-duty'&&duty.sourceDate===r.date)actions.push({kind:duty.type,label:'修改／取代 CD'});
  else if(duty.type==='rota-swap'&&duty.originalRotaOffDate===r.date)actions.push({kind:duty.type,label:'修改／取代 CR',slot:duty.rotaSlot});
- const special=r.appliedOverrides.some(o=>o.type==='special-duty');
+ const special=r.appliedOverrides.find(o=>o.type==='special-duty');
  if(special||r.finalDutyState==='Duty'||!duty&&r.originalDutyState==='Off'&&r.systemState==='Off'){
-  actions.push({kind:'special-duty',label:special?'管理／取代 Special Duty':'Special Duty'});
+  actions.push({kind:'special-duty',label:special?'管理／取代 Special Duty':'Special Duty',operationId:special?.id});
  }
  if(allowsDsoaSource(r))actions.push({kind:'dsoa',label:r.appliedOverrides.some(o=>o.type==='dsoa')?'管理／取代 DSOA':'新增 DSOA'});
  const vacations=r.appliedOverrides.filter(o=>o.type==='vacation');

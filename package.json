@@ -17,7 +17,9 @@
     "validate:phase8": "node --import tsx scripts/validate-phase8.ts",
     "validate:phase9": "node --import tsx scripts/validate-phase9.ts",
     "start:web-push": "node server/web-push.mjs",
-    "validate:web-push": "node --import tsx scripts/validate-web-push.ts && node --test server/*.test.mjs",
+    "validate:web-push": "node --import tsx scripts/validate-web-push.ts && node --import tsx --test scripts/validate-web-push-sync.ts && node --test server/*.test.mjs",
+    "validate:release": "node --import tsx --test scripts/validate-alarm-policy.ts scripts/validate-alarm-recovery.ts scripts/validate-schedule-regressions.ts && npm run validate:web-push",
+    "validate:alarm-ui": "node scripts/check-alarm-ui.mjs",
     "cloudflare:secrets": "node scripts/cloudflare-secrets.mjs",
     "cloudflare:deploy": "npm run build && wrangler deploy --secrets-file tmp/cloudflare-secrets.env",
     "cloudflare:check": "npm run build && wrangler deploy --dry-run --outdir tmp/cloudflare-bundle"

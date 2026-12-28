@@ -1,7 +1,7 @@
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import type {NativeReminder} from '../../domain/nativeAlarm/reminders';
 import type {NativeAlarmAdapter} from './adapter';
-import {diffNativePlan,type NativeAlarmPlan,type NativePlannedAlarm,type NativePlanDiff} from '../../domain/nativeAlarm/plan';
+import {diffNativePlan,type NativeAlarmPlan,type NativePlannedAlarm,type NativePlanDiff,type NativeScheduledAlarm} from '../../domain/nativeAlarm/plan';
 import {assessNativeHealth,type NativeCapabilities,type NativeAlarmHealth} from '../../domain/nativeAlarm/health';
 import type {NativeAlarmEvent} from '../../domain/nativeAlarm/journal';
 
@@ -11,7 +11,7 @@ interface NativeAlarmPlugin {
  requestReminderAuthorization():Promise<void>;
  syncReminders(data:{reminders:NativeReminder[]}):Promise<void>;
  requestAuthorization():Promise<NativeCapabilities>;
- listScheduled():Promise<{alarms:NativePlannedAlarm[]}>;
+ listScheduled():Promise<{alarms:NativeScheduledAlarm[]}>;
  applyDiff(data:{plan:NativeAlarmPlan;diff:NativePlanDiff}):Promise<void>;
  cancel(data:{nativeId:string}):Promise<void>;
  snooze(data:{nativeId:string}):Promise<void>;

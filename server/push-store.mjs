@@ -49,14 +49,14 @@ export function openPushStore(path) {
     }
   };
 
-  const byToken = db.prepare('SELECT id FROM devices WHERE token_hash = ?');
+  const byToken = db.prepare('SELECT id, endpoint FROM devices WHERE token_hash = ?');
   const register = db.prepare(`
     INSERT INTO devices (token_hash, endpoint, subscription) VALUES (?, ?, ?)
     ON CONFLICT(endpoint) DO UPDATE SET token_hash = excluded.token_hash, subscription = excluded.subscription
     RETURNING id
   `);
   const cancelPending = db.prepare('DELETE FROM jobs WHERE device_id = ? AND finished = 0');
-  const listPending = db.prepare('SELECT id FROM jobs WHERE device_id = ? AND finished = 0');
+  const listJobs = db.prepare('SELECT id, finished FROM jobs WHERE device_id = ?');
   const removePending = db.prepare('DELETE FROM jobs WHERE device_id = ? AND id = ? AND finished = 0');
   const saveJob = db.prepare(`
     INSERT INTO jobs (device_id, id, at, date, retry_at) VALUES (?, ?, ?, ?, ?)
@@ -89,16 +89,21 @@ export function openPushStore(path) {
         return token;
       });
     },
-    replace(token, jobs) {
+    replace(token, jobs, endpoint) {
       return transaction(() => {
         const device = byToken.get(digest(token));
         if (!device) return false;
+        if (endpoint && device.endpoint !== endpoint) return null;
         const incoming = new Set(jobs.map(job => job.id));
-        for (const {id} of listPending.all(device.id)) {
-          if (!incoming.has(id)) removePending.run(device.id, id);
+        const previous = listJobs.all(device.id);
+        for (const {id, finished} of previous) {
+          if (!finished && !incoming.has(id)) removePending.run(device.id, id);
         }
-        for (const job of jobs) saveJob.run(device.id, job.id, job.at, job.date, job.at);
-        return true;
+        for (const job of jobs) {
+          if (!job.retainOnly) saveJob.run(device.id, job.id, job.at, job.date, job.at);
+        }
+        const existing = new Set(previous.map(job => job.id));
+        return jobs.filter(job => job.retainOnly && existing.has(job.id)).map(job => job.id);
       });
     },
     remove(token) {deleteByToken.run(digest(token));},

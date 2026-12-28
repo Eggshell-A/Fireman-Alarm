@@ -1,7 +1,10 @@
+import {pwaAlarmsPaused} from './pwaAlarmPolicy.js';
 import {cleanupOutdatedCaches,precacheAndRoute} from 'workbox-precaching';
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+// An already in-transit reminder can outlive server cancellation.
 self.addEventListener('push',event=>{
+ if(pwaAlarmsPaused)return;
  let payload;
  try{payload=event.data?.json();}catch{}
  const date=payload?.type==='duty-reminder'&&/^\d{4}-\d{2}-\d{2}$/.test(payload.date)?payload.date:undefined;

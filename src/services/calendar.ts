@@ -11,7 +11,7 @@ export async function readCalendarSnapshot(db:IDBPDatabase<AppSchema>):Promise<C
  const [profile,overrides,history,alarms,notes]=await Promise.all([tx.objectStore('profiles').get('profile'),tx.objectStore('overrides').getAll(),tx.objectStore('history').getAll(),tx.objectStore('alarms').getAll(),tx.objectStore('notes').getAll()]);await tx.done;
  if(!profile)throw new Error('請先完成個人設定');return {profile,overrides,history,alarms,notes};
 }
-export async function previewModification(db:IDBPDatabase<AppSchema>,op:ManualOverride,replaceIds:string[]=[]){return planModification(finalScheduleResolver,await readCalendarSnapshot(db),op,replaceIds);}
+export async function previewModification(db:IDBPDatabase<AppSchema>,op:ManualOverride,replaceIds:string[]=[],options?:{preserveExistingAlarm?:boolean}){return planModification(finalScheduleResolver,await readCalendarSnapshot(db),op,replaceIds,options);}
 export async function removeCalendarNote(db:IDBPDatabase<AppSchema>,id:string){await db.delete('notes',id);}
 
 

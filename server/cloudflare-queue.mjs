@@ -38,21 +38,25 @@ export function openCloudflarePushQueue(storage){
    });
    return token;
   },
-  replace(token,jobs){
+  replace(token,jobs,endpoint){
    return transaction(()=>{
-    const [device]=query('SELECT id FROM devices WHERE token_hash=?',hash(token));
+    const [device]=query('SELECT id,endpoint FROM devices WHERE token_hash=?',hash(token));
     if(!device)return false;
+    if(endpoint&&device.endpoint!==endpoint)return null;
     const incoming=new Set(jobs.map(job=>job.id));
-    for(const {id} of query('SELECT id FROM jobs WHERE device_id=? AND finished=0',device.id)){
-     if(!incoming.has(id))query('DELETE FROM jobs WHERE device_id=? AND id=?',device.id,id);
+    const previous=query('SELECT id,finished FROM jobs WHERE device_id=?',device.id);
+    for(const {id,finished} of previous){
+     if(!finished&&!incoming.has(id))query('DELETE FROM jobs WHERE device_id=? AND id=?',device.id,id);
     }
     for(const job of jobs){
+     if(job.retainOnly)continue;
      query(`INSERT INTO jobs (device_id,id,at,date,retry_at) VALUES (?,?,?,?,?)
       ON CONFLICT(device_id,id) DO UPDATE SET at=excluded.at,date=excluded.date,retry_at=excluded.retry_at,attempts=0
       WHERE finished=0 AND lease_until IS NULL AND (jobs.at<>excluded.at OR jobs.date<>excluded.date)`,
      device.id,job.id,job.at,job.date,job.at);
     }
-    return true;
+    const existing=new Set(previous.map(job=>job.id));
+    return jobs.filter(job=>job.retainOnly&&existing.has(job.id)).map(job=>job.id);
    });
   },
   remove(token){query('DELETE FROM devices WHERE token_hash=?',hash(token));},

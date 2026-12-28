@@ -45,9 +45,28 @@ export function validateJobs(jobs, now) {
   for (const job of jobs) {
     if (typeof job?.id !== 'string' || !/^[\x21-\x7e]{1,160}$/.test(job.id) ||
         !Number.isSafeInteger(job.at) || job.at > now + maxSchedule || !validDate(job.date) ||
-        ids.has(job.id)) throw fail(400);
+        (job.retainOnly !== undefined && job.retainOnly !== true) || ids.has(job.id)) throw fail(400);
     ids.add(job.id);
-    if (job.at > now - reminderLifetime) pending.push({id: job.id, at: job.at, date: job.date});
+    if (job.at > now - reminderLifetime) {
+      const entry = {id: job.id, at: job.at, date: job.date};
+      if (job.retainOnly) entry.retainOnly = true;
+      pending.push(entry);
+    }
   }
   return pending;
+}
+
+export function validateSchedule({jobs, revision, endpoint}, now) {
+  if (revision !== undefined && (typeof revision !== 'string' ||
+      !/^[a-f0-9-]{36}$/.test(revision) || typeof endpoint !== 'string' || !endpoint || endpoint.length > 2048)) {
+    throw fail(400);
+  }
+  return {jobs: validateJobs(jobs, now), revision, endpoint: revision ? endpoint : undefined};
+}
+
+export function scheduleReceipt({jobs, revision}, retained) {
+  if (retained === false) throw fail(401);
+  if (retained === null) throw fail(409); // The device token belongs to a different subscription.
+  const scheduled = jobs.filter(job => !job.retainOnly).length;
+  return revision ? {scheduled, revision, retained} : {scheduled};
 }

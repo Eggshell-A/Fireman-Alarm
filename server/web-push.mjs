@@ -4,7 +4,8 @@ import {readFile, realpath} from 'node:fs/promises';
 import {resolve, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {openPushStore} from './push-store.mjs';
-import {fail, maxBody, reminderLifetime, tokenPattern, validateJobs, validateSubscription} from './push-validation.mjs';
+import {fail, maxBody, reminderLifetime, tokenPattern, validateSchedule, scheduleReceipt, validateSubscription} from './push-validation.mjs';
+import {pwaAlarmsPaused} from '../src/pwaAlarmPolicy.js';
 
 const noCache = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'};
 
@@ -74,7 +75,7 @@ async function serveAsset(request, response, pathname, root) {
   response.end(request.method === 'HEAD' ? undefined : data);
 }
 
-export function createPushService({publicKey, dbPath, distPath, send, now = Date.now}) {
+export function createPushService({publicKey, dbPath, distPath, send, now = Date.now, isPaused = () => pwaAlarmsPaused}) {
   const store = openPushStore(dbPath);
   const root = distPath ? realpath(distPath).catch(() => undefined) : Promise.resolve(undefined);
   let running;
@@ -87,11 +88,14 @@ export function createPushService({publicKey, dbPath, distPath, send, now = Date
         return;
       }
       if (pathname === '/api/web-push/config') {
+        if (isPaused()) throw fail(503);
         return request.method === 'GET' ? respond(response, 200, {publicKey}) : respond(response, 405);
       }
       if (pathname === '/api/web-push/register') {
         if (request.method !== 'POST') return respond(response, 405);
+        if (isPaused()) throw fail(503);
         const body = await jsonBody(request);
+        if (isPaused()) throw fail(503);
         const token = store.register(validateSubscription(body.subscription));
         return respond(response, 201, {token});
       }
@@ -103,10 +107,11 @@ export function createPushService({publicKey, dbPath, distPath, send, now = Date
           return respond(response, 204);
         }
         if (request.method !== 'PUT') return respond(response, 405);
-        const {jobs} = await jsonBody(request);
-        const validated = validateJobs(jobs, now());
-        if (!store.replace(token, validated)) throw fail(401);
-        return respond(response, 200, {scheduled: validated.length});
+        if (isPaused()) throw fail(503);
+        const schedule = validateSchedule(await jsonBody(request), now());
+        if (isPaused()) throw fail(503);
+        const retained = store.replace(token, schedule.jobs, schedule.endpoint);
+        return respond(response, 200, scheduleReceipt(schedule, retained));
       }
       return respond(response, 404);
     } catch (error) {
@@ -117,9 +122,11 @@ export function createPushService({publicKey, dbPath, distPath, send, now = Date
   }
 
   async function deliverPending() {
+    if (isPaused()) return;
     store.prune(now());
     const deliver = async () => {
       for (let i = 0; i < 16; i++) {
+        if (isPaused()) return;
         const job = store.claim(now());
         if (!job) return;
         const secondsLeft = Math.max(1, Math.ceil((job.at + reminderLifetime - now()) / 1000));

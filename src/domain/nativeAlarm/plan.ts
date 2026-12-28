@@ -7,6 +7,10 @@ export interface NativePlannedAlarm {
  soundKey:string;vibration:boolean;snoozeMinutes:5;maxSnoozes:1;verificationStatus:EffectiveAlarmOccurrence['verificationStatus'];
  display:{workStartTime:string;workEndTime:string;workEndNextDay:boolean};occurrenceVersion:string;metadataVersion:string;occurrenceSnapshot:EffectiveAlarmOccurrence;test?:boolean;catchUp?:boolean;
 }
+/** Native readback retains the first delivery's ID and trigger, even after a snooze. */
+export interface NativeScheduledAlarm extends NativePlannedAlarm {
+ snoozedOnce?:boolean;secondDueAt?:number;secondNativeId?:string;
+}
 export interface NativeAlarmPlan {generatedAt:number;coverageThrough:DateKey;alarms:NativePlannedAlarm[]}
 export interface NativePlanRecord {id:'desired';plan:NativeAlarmPlan;syncedAt:number}
 
@@ -31,4 +35,23 @@ export function diffNativePlan(desired:NativePlannedAlarm[],actual:NativePlanned
  const current=new Map(actual.map(a=>[a.nativeId,a]));const wanted=new Set(desired.map(a=>a.nativeId));const diff:NativePlanDiff={add:[],update:[],metadata:[],cancel:[]};
  for(const alarm of desired){const old=current.get(alarm.nativeId);if(!old)diff.add.push(alarm);else if(old.occurrenceVersion!==alarm.occurrenceVersion)diff.update.push(alarm);else if(old.metadataVersion!==alarm.metadataVersion)diff.metadata.push(alarm);}
  for(const old of actual)if(!wanted.has(old.nativeId))diff.cancel.push(old.nativeId);return diff;
+}
+
+/** Keep a snooze owned by the device. Never add its past first delivery to the rolling plan. */
+export function reconcileNativePlan(plan:NativeAlarmPlan,actual:NativeScheduledAlarm[],eligible:Set<string>){
+ const scheduled:NativeScheduledAlarm[]=[];
+ const managed:NativeScheduledAlarm[]=[];
+ const snoozeTimes:number[]=[];
+ for(const alarm of actual){
+  if(alarm.test)continue;
+  if(alarm.snoozedOnce&&alarm.secondDueAt!==undefined&&alarm.secondDueAt>plan.generatedAt){
+   scheduled.push(alarm);
+   if(eligible.has(alarm.occurrenceId))snoozeTimes.push(alarm.secondDueAt);
+   else managed.push(alarm); // Cancel the original ID. The bridge removes both deliveries.
+  }else if(!alarm.catchUp&&alarm.triggerInstant>plan.generatedAt){
+   scheduled.push(alarm);
+   managed.push(alarm);
+  }
+ }
+ return {scheduled,snoozeTimes,diff:diffNativePlan(plan.alarms,managed)};
 }

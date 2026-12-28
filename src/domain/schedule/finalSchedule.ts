@@ -2,13 +2,30 @@ import {remainingWork,vacationWindow,wholeShiftVacation} from './vacation';
 import {addDays} from '../clock';
 import {parseDateKey} from '../validation/date';
 import {cycleFor,operationRuleIssues} from './cycle';
-import {resolvedDsoaSource,interval,timeOffInterval,timeOffPurpose,sameTimeOffWork,specialDutyWork,validateTimeOffAgainstWork,workInterval} from './work';
-import type {DateKey,ManualOverride,UserProfile,FinalScheduleResolution,DutyState,DomainConflict,WorkItem,TimeOff,Vacation,SickLeave} from '../types';
+import {resolvedDsoaSource,interval,dailyClaimMinutes,timeOffOverlap,timeOffPurpose,sameTimeOffWork,specialDutyWork,validateTimeOffAgainstWork,workInterval} from './work';
+import type {DateKey,ManualOverride,UserProfile,FinalScheduleResolution,DutyState,DomainConflict,WorkItem,TimeOff,Vacation,SickLeave,SpecialDuty} from '../types';
 import type {BaseScheduleResolver} from './baseSchedule';
 export const isActive=(op:ManualOverride)=>op.status==='active';
-export function affectedDates(op:ManualOverride):DateKey[]{switch(op.type){case 'change-duty':return [op.sourceDate,op.targetDate];case 'rota-swap':return [op.originalRotaOffDate,op.newRotaOffDate];case 'special-duty':{if(!op.endDate)return [op.date];parseDateKey(op.endDate);if(op.endDate<op.date)throw new Error('結束日期不可早於開始日期');const last=op.pattern!=='daily'&&op.endTime==='00:00'&&op.endDate>op.date?addDays(op.endDate,-1):op.endDate;const dates:DateKey[]=[];for(let d=op.date;d<=last;d=addDays(d,1))dates.push(d);return dates;}default:return [op.date];}}
+function specialDutyLastDay(op:SpecialDuty){
+ if(!op.endDate)return op.date;
+ parseDateKey(op.endDate);
+ if(op.endDate<op.date)throw new Error('結束日期不可早於開始日期');
+ return op.pattern!=='daily'&&op.endTime==='00:00'&&op.endDate>op.date?addDays(op.endDate,-1):op.endDate;
+}
+export function affectedDates(op:ManualOverride):DateKey[]{
+ if(op.type==='change-duty')return [op.sourceDate,op.targetDate];
+ if(op.type==='rota-swap')return [op.originalRotaOffDate,op.newRotaOffDate];
+ if(op.type!=='special-duty')return [op.date];
+ const last=specialDutyLastDay(op),dates:DateKey[]=[];
+ for(let d=op.date;d<=last;d=addDays(d,1))dates.push(d);
+ return dates;
+}
+function appliesOn(op:ManualOverride,date:DateKey){
+ if(op.type==='special-duty')return date<=specialDutyLastDay(op)&&date>=op.date;
+ return affectedDates(op).includes(date);
+}
 export function dutyEffect(op:ManualOverride,date:DateKey):DutyState|undefined {
- if(!affectedDates(op).includes(date)||op.type==='alarm-off'||op.type==='dsoa'||op.type==='time-off'||op.type==='special-duty'||op.type==='vacation'||op.type==='sick-leave')return;
+ if((op.type!=='change-duty'&&op.type!=='rota-swap')||!appliesOn(op,date))return;
  if(op.type==='change-duty')return date===op.sourceDate?'Off':'Duty';
  if(op.type==='rota-swap')return date===op.originalRotaOffDate?'Duty':'Off';
 
@@ -23,7 +40,8 @@ export class FinalScheduleResolver {
    if(b.rota.sourceCells.some(c=>c.secondary===`${profile.rota.secondary.number}${profile.rota.secondary.suffix}`))rotaMatch.push('secondary');
   }
   const systemState=rotaMatch.length?'Off':b.originalState;
-  const appliedOverrides=overrides.filter(op=>isActive(op)&&affectedDates(op).includes(b.date));
+  const appliedOverrides=overrides.filter(op=>isActive(op)&&appliesOn(op,b.date)).map(op=>
+   op.type==='time-off'&&op.dailyRange?{...op,creditedMinutes:dailyClaimMinutes(op,this,profile,overrides)}:op);
   const duties=appliedOverrides.filter(op=>dutyEffect(op,b.date)!==undefined);
   if(duties.length>1)throw new Error('同日多個 Duty 修改未解決，不能產生最終排班');
   const normalState=duties.length?dutyEffect(duties[0],b.date)!:systemState;
@@ -49,6 +67,12 @@ export class FinalScheduleResolver {
   });
   const finalState=effectiveWorkItems.some(item=>item.kind!=='dsoa')?'Duty':'Off';
   return {...b,phase:'final',team:profile.team,originalDutyState:b.originalState,rota:{...b.rota,status:'evaluated'},rotaMatch,systemState,systemDefaultState:systemState,manual:{status:'evaluated'},appliedOverrides,finalState,finalDutyState:finalState,alarmSuppressed:appliedOverrides.some(op=>op.type==='alarm-off'),effectiveWorkItems,reasons,specialDutyAlarm:special?.alarm,trace:[...b.trace.filter(t=>t.stage!=='pending'),{stage:'final',message:reasons.join('; ')}]};
+ }
+ supportsTimeOff(op:TimeOff,profile:UserProfile,overrides:readonly ManualOverride[]){
+  if(op.dailyRange)return dailyClaimMinutes(op,this,profile,overrides)>0;
+  const parent=this.resolve(op.date,profile,overrides.filter(o=>o.type!=='time-off')).effectiveWorkItems.find(w=>w.id===op.parentWorkItemId);
+  if(!parent)return false;
+  try{validateTimeOffAgainstWork(op,parent);return true;}catch{return false;}
  }
  crTargetIssues(source:DateKey,target:DateKey,profile:UserProfile,existing:readonly ManualOverride[]):string[]{
   const issues:string[]=[];
@@ -119,10 +143,20 @@ export class FinalScheduleResolver {
      if(op.eveningAlarm&&work.end<=leave.end)add('這段 Special Duty 在 21:00 後沒有當值');
     }
    }else if(op.type==='time-off'){
-    const r=this.resolve(op.date,profile,active.filter(x=>x.id!==op.id&&x.type!=='time-off'));const parent=r.effectiveWorkItems.find(w=>w.id===op.parentWorkItemId);
-    if(!parent)add('Time-off 的 parent work item 不存在');
-    else validateTimeOffAgainstWork(op,parent);
-    for(const other of active.filter((x):x is TimeOff=>x.type==='time-off'&&x.id!==op.id&&sameTimeOffWork(x,op)&&timeOffPurpose(x)===timeOffPurpose(op))){const a=timeOffInterval(op),b=timeOffInterval(other);if(a.start<b.end&&b.start<a.end)add('同一工作項目的 Time-off 時段不可重疊',other);}
+    // A pre-existing orphan is retained for review. It cannot veto unrelated changes.
+    if(!enforceNewRules&&!this.supportsTimeOff(op,profile,active))return conflicts;
+    if(op.dailyRange){
+     if(!this.supportsTimeOff(op,profile,active))add('所選範圍內沒有每日固定時段的 Special Duty 當值時數');
+    }else{
+     const r=this.resolve(op.date,profile,active.filter(x=>x.type!=='time-off'));
+     const parent=r.effectiveWorkItems.find(w=>w.id===op.parentWorkItemId);
+     if(!parent)add('Time-off 的 parent work item 不存在');
+     else validateTimeOffAgainstWork(op,parent);
+    }
+    for(const other of active){
+     if(other.type!=='time-off'||other.id===op.id||!sameTimeOffWork(other,op)||timeOffPurpose(other)!==timeOffPurpose(op))continue;
+     if(timeOffOverlap(op,other,this,profile,active))add('同一工作項目的 Time-off 時段不可重疊',other);
+    }
    }else get(op.date);
   }catch(error){add((error as Error).message);}
   return conflicts;

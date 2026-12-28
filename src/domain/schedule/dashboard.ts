@@ -7,7 +7,7 @@ import {alarmDescription,detectDoubleRota,matchedRotaLabels,operationLabels} fro
 import {addDays,atHongKong,DUTY_START} from '../clock';
 import {hongKongToday} from './calendarView';
 import {operationRuleIssues} from './cycle';
-import {isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
+import {activeTimeOffs,formatDuration,isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
 import type {WorkItem} from '../types';
 import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {RuntimeRecord} from '../alarmRuntime/types';
@@ -57,7 +57,12 @@ export function statusReasons(r:FinalScheduleResolution|undefined,p:UserProfile,
 }
 export function effectiveOperations(days:FinalScheduleResolution[],ops:ManualOverride[]){
  const byDate=new Map(days.map(r=>[r.date,r]));
- return ops.filter(o=>isActive(o)&&!o.replacedBy&&affectedDates(o).every(d=>byDate.get(d)?.appliedOverrides.some(a=>a.id===o.id)));
+ const validTimeOff=new Map(days.flatMap(activeTimeOffs).map(o=>[o.id,o]));
+ return ops.flatMap<ManualOverride>(o=>{
+  if(!isActive(o)||o.replacedBy)return [];
+  if(o.type==='time-off')return validTimeOff.get(o.id)??[];
+  return affectedDates(o).every(d=>byDate.get(d)?.appliedOverrides.some(a=>a.id===o.id))?[o]:[];
+ });
 }
 export function countsAsDutyDay(day:FinalScheduleResolution){
  return day.effectiveWorkItems.some(work=>work.kind==='normalDuty')&&
@@ -123,9 +128,22 @@ export function buildDashboard(resolver:FinalScheduleResolver,s:OperationSnapsho
  const futureDays=days.filter(d=>d.date>=addDays(today,-1)),nextAlarm=nextAlarmEligibility(futureDays,s.alarms,now,globallyPaused,records);
  let alarmWarning:string|undefined=globallyPaused?'全部鬧鐘已暫停':undefined;
  if(upcomingDuty&&!globallyPaused){const r=days.find(d=>d.date===upcomingDuty.date)!;if(r.alarmSuppressed)alarmWarning='下一次 Duty 已設定 Alarm Off';else if(!r.specialDutyAlarm&&!s.alarms.some(a=>a.enabled))alarmWarning='下一次 Duty 沒有啟用中的上班鬧鐘';else if(r.specialDutyAlarm&&!alarmDescription(r,s.alarms).alarms.length)alarmWarning='下一次 Special Duty 尚未有可用鬧鐘設定';}
+ const legacyWarnings=s.overrides.filter(isActive).flatMap(o=>operationRuleIssues(o).map(message=>({id:o.id,date:affectedDates(o)[0],message})));
+ for(const day of days){
+  for(const op of day.appliedOverrides){
+   if(op.type!=='time-off')continue;
+   const saved=s.overrides.find(o=>o.id===op.id);
+   if(saved?.type!=='time-off')continue;
+   if(!activeTimeOffs(day).some(o=>o.id===op.id)){
+    legacyWarnings.push({id:op.id,date:op.date,message:'Time-off 找不到有效工作時段，未列入統計'});
+   }else if(op.dailyRange&&saved.creditedMinutes!==op.creditedMinutes){
+    legacyWarnings.push({id:op.id,date:op.date,message:`Claim Time-off 原記錄 ${formatDuration(countedTimeOffMinutes(saved))}，按有效當值計算為 ${formatDuration(countedTimeOffMinutes(op))}`});
+   }
+  }
+ }
  return {...empty,todayState,tomorrowState,todayReasons:statusReasons(todayState,s.profile,groups),tomorrowReasons:statusReasons(tomorrowState,s.profile,groups),currentDutyStatus,nextFutureDuty,upcomingDuty,nextActualWork,
  countdown:countdownTarget&&empty.countdownEnabled&&remaining>0&&remaining<=12*3600000?{minutes:Math.ceil(remaining/60000),target:countdownTarget}:undefined,
  nextImportantEvent:importantEvents(days,s.overrides,groups,today)[0],nextRota:nextRotaOccurrence(days,s.profile,today,groups),nextDoubleRota:groups.find(g=>g.end>=today),nextAlarm,alarmWarning,
- monthly:monthlyScheduleSummary(days,s.overrides,today.slice(0,7),groups),legacyWarnings:s.overrides.filter(isActive).flatMap(o=>operationRuleIssues(o).map(message=>({id:o.id,date:affectedDates(o)[0],message})))};
+ monthly:monthlyScheduleSummary(days,s.overrides,today.slice(0,7),groups),legacyWarnings};
 }
 export function getWidgetSummary(model:DashboardModel){return {globallyPaused:model.globallyPaused,today:model.today,supported:model.supported,todayState:model.todayState?.finalDutyState,tomorrowState:model.tomorrowState?.finalDutyState,currentDuty:model.currentDutyStatus,nextDuty:model.upcomingDuty,nextAlarm:model.nextAlarm,doubleRotaAlert:model.nextDoubleRota};}

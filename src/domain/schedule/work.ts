@@ -1,4 +1,4 @@
-import type {DateKey,DsoaSource,FinalScheduleResolution,ManualOverride,TimeOff,WorkItem} from '../types';
+import type {DateKey,DsoaSource,FinalScheduleResolution,ManualOverride,TimeOff,UserProfile,WorkItem} from '../types';
 import {addDays,atHongKong} from '../clock';
 import {validateTime} from '../alarms';
 import type {BaseScheduleResolver} from './baseSchedule';
@@ -52,7 +52,15 @@ export function defaultDsoaPreset(source:DsoaSource){
  const presets=dsoaPresets(source);
  return source==='正 R'||source==='CR'?presets.find(p=>p.endNextDay&&p.startTime===p.endTime)!:presets[0];
 }
-export function activeTimeOffs(r:FinalScheduleResolution){return r.appliedOverrides.filter((o):o is TimeOff=>o.type==='time-off'&&r.effectiveWorkItems.some(w=>w.id===o.parentWorkItemId));}
+export function activeTimeOffs(r:FinalScheduleResolution){
+ return r.appliedOverrides.filter((o):o is TimeOff=>{
+  if(o.type!=='time-off')return false;
+  if(o.dailyRange)return (o.creditedMinutes??0)>0;
+  const parent=r.effectiveWorkItems.find(w=>w.id===o.parentWorkItemId);
+  if(!parent)return false;
+  try{validateTimeOffAgainstWork(o,parent);return true;}catch{return false;}
+ });
+}
 export function timeOffPurpose(record:TimeOff){return record.purpose??'use';}
 export function timeOffLabel(record:TimeOff){return timeOffPurpose(record)==='earn'?'Claim Time-off':'Time-off';}
 export function timeOffInterval(o:TimeOff){
@@ -66,19 +74,38 @@ export function timeOffInterval(o:TimeOff){
 export function countedTimeOffMinutes(record:TimeOff){
  return record.dailyRange&&record.creditedMinutes!==undefined?record.creditedMinutes:timeOffInterval(record).minutes;
 }
-export function dailyClaimMinutes(record:TimeOff,activity:Extract<ManualOverride,{type:'special-duty'}>){
+// A range represents separate credited sessions. Gaps between them remain available for overtime.
+export function timeOffPeriods(record:TimeOff,resolver:FinalScheduleResolver,profile:UserProfile,overrides:readonly ManualOverride[]){
  const claim=timeOffInterval(record);
- let minutes=0;
- for(let day=activity.date;day<=(activity.endDate??activity.date);day=addDays(day,1)){
-  const shift=workInterval(specialDutyWork(activity,day));
-  minutes+=Math.max(0,Math.min(shift.end,claim.end)-Math.max(shift.start,claim.start))/HOUR;
+ if(!record.dailyRange)return [claim];
+ const parentId=record.parentWorkItemId.replace(/:after:\d+$/,'');
+ const activity=overrides.find(o=>o.type==='special-duty'&&o.status==='active'&&o.pattern==='daily'&&
+  o.date<=record.date&&record.date<=(o.endDate??o.date)&&specialDutyWork(o,record.date).id===parentId);
+ if(activity?.type!=='special-duty'||timeOffPurpose(record)!=='earn')return [];
+ // Work resolution is independent of Time-off, so do not recursively calculate other claims.
+ const schedule=overrides.filter(o=>o.type!=='time-off');
+ const periods:ReturnType<typeof timeOffInterval>[]=[];
+ for(let d=record.date;d<=(activity.endDate??activity.date)&&atHongKong(d,'00:00')<claim.end;d=addDays(d,1)){
+  for(const work of resolver.resolve(d,profile,schedule).effectiveWorkItems){
+   if(work.sourceOperationId!==activity.id)continue;
+   const shift=workInterval(work);
+   const start=Math.max(shift.start,claim.start),end=Math.min(shift.end,claim.end);
+   if(start<end)periods.push({start,end,minutes:(end-start)/HOUR});
+  }
  }
- return minutes;
+ return periods;
+}
+export function dailyClaimMinutes(record:TimeOff,resolver:FinalScheduleResolver,profile:UserProfile,overrides:readonly ManualOverride[]){
+ return timeOffPeriods(record,resolver,profile,overrides).reduce((n,period)=>n+period.minutes,0);
+}
+export function timeOffOverlap(a:TimeOff,b:TimeOff,resolver:FinalScheduleResolver,profile:UserProfile,overrides:readonly ManualOverride[]){
+ const left=timeOffPeriods(a,resolver,profile,overrides),right=timeOffPeriods(b,resolver,profile,overrides);
+ return left.some(x=>right.some(y=>x.start<y.end&&y.start<x.end));
 }
 export function sameTimeOffWork(a:TimeOff,b:TimeOff){
  if(a.parentWorkItemId===b.parentWorkItemId)return true;
  if(!a.dailyRange&&!b.dailyRange)return false;
- const series=(id:string)=>id.replace(/:\d{4}-\d{2}-\d{2}$/,'');
+ const series=(id:string)=>id.replace(/:after:\d+$/,'').replace(/:\d{4}-\d{2}-\d{2}$/,'');
  return series(a.parentWorkItemId)===series(b.parentWorkItemId);
 }
 export function validateTimeOffAgainstWork(record:TimeOff,work:WorkItem){
@@ -94,7 +121,24 @@ export function timeOffSpan(o:TimeOff){
  return `${o.startNextDay?'翌日 ':''}${o.startTime}–${o.endDate?`${o.endDate} `:o.endNextDay?'翌日 ':''}${o.endTime}`;
 }
 export function mealStatus(work:WorkItem,offs:TimeOff[]){if(work.kind==='specialDuty')return {applicable:false,eligible:true,fragments:[] as number[]};const bounds=workInterval(work);if(bounds.minutes<720)return {applicable:false,eligible:true,fragments:[bounds.minutes]};let cursor=bounds.start;const fragments:number[]=[];for(const off of offs.filter(o=>o.parentWorkItemId===work.id&&timeOffPurpose(o)==='use').sort((a,b)=>timeOffInterval(a).start-timeOffInterval(b).start)){const x=timeOffInterval(off);fragments.push(Math.max(0,(x.start-cursor)/HOUR));cursor=Math.max(cursor,x.end);}fragments.push(Math.max(0,(bounds.end-cursor)/HOUR));return {applicable:true,eligible:fragments.some(n=>n>=720),fragments};}
-export interface WorkWarning {type:'overlap'|'rest'|'dsoa-time-off'|'time-off-overlap'|'meal';message:string;workIds:string[];minutes?:number}
+export interface WorkWarning {type:'overlap'|'rest'|'dsoa-time-off'|'time-off-overlap'|'meal'|'daily-credit';message:string;workIds:string[];minutes?:number}
 export function timelineWarnings(items:WorkItem[]):WorkWarning[]{const sorted=[...new Map(items.map(item=>[item.id,item])).values()].sort((a,b)=>workInterval(a).start-workInterval(b).start||a.id.localeCompare(b.id));const out:WorkWarning[]=[];let lastEnd=-Infinity,lastWork:WorkItem|undefined;for(const current of sorted){const x=workInterval(current);if(lastWork){const gap=Math.max(0,Math.round((x.start-lastEnd)/HOUR));if(x.start<lastEnd)out.push({type:'overlap',message:`工作時段重疊：${lastWork.date} ${lastWork.startTime}–${lastWork.endTime} 與 ${current.date} ${current.startTime}–${current.endTime}`,workIds:[lastWork.id,current.id]});if(gap<720)out.push({type:'rest',message:`休息不足 12 小時：只休息 ${Math.floor(gap/60)} 小時 ${gap%60} 分鐘`,workIds:[lastWork.id,current.id],minutes:gap});}if(x.end>lastEnd){lastEnd=x.end;lastWork=current;}}return out;}
 export function workWarningsAround(resolver:FinalScheduleResolver,profile:import('../types').UserProfile,ops:ManualOverride[],date:DateKey){const dates=[-2,-1,0,1,2].map(n=>addDays(date,n));const days=dates.map(d=>resolver.resolve(d,profile,ops));const current=days[2].effectiveWorkItems;return timelineWarnings(days.flatMap(d=>d.effectiveWorkItems)).filter(w=>w.workIds.some(id=>current.some(x=>x.id===id)));}
-export function timeOffWarnings(candidate:TimeOff,existing:ManualOverride[],items:WorkItem[]):WorkWarning[]{const parent=items.find(w=>w.id===candidate.parentWorkItemId);if(!parent)throw new Error('Time-off 的 parent work item 已不存在');const x=validateTimeOffAgainstWork(candidate,parent);const out:WorkWarning[]=[];if(parent.kind==='dsoa'&&timeOffPurpose(candidate)==='use')out.push({type:'dsoa-time-off',message:'DSOA 原則上不應使用 Time-off。',workIds:[parent.id]});for(const other of existing){if(other.type!=='time-off'||other.id===candidate.id||other.status!=='active'||timeOffPurpose(other)!==timeOffPurpose(candidate))continue;const y=timeOffInterval(other);if(x.start<y.end&&y.start<x.end){if(sameTimeOffWork(other,candidate))throw new Error('同一工作項目的 Time-off 時段不可重疊');out.push({type:'time-off-overlap',message:'不同工作項目的 Time-off 時段重疊',workIds:[parent.id,other.parentWorkItemId]});}}const current=existing.filter((o):o is TimeOff=>o.type==='time-off'&&o.status==='active'&&o.id!==candidate.id&&o.parentWorkItemId===parent.id);const before=mealStatus(parent,current),after=mealStatus(parent,[...current,candidate]);if(before.eligible&&!after.eligible)out.push({type:'meal',message:'今日沒有飯數',workIds:[parent.id]});return out;}
+export function timeOffWarnings(candidate:TimeOff,existing:ManualOverride[],items:WorkItem[],resolver:FinalScheduleResolver,profile:UserProfile):WorkWarning[]{
+ const parent=items.find(w=>w.id===candidate.parentWorkItemId);
+ if(!parent&&!candidate.dailyRange)throw new Error('Time-off 的 parent work item 已不存在');
+ if(parent)validateTimeOffAgainstWork(candidate,parent);
+ const out:WorkWarning[]=[];
+ if(parent?.kind==='dsoa'&&timeOffPurpose(candidate)==='use')out.push({type:'dsoa-time-off',message:'DSOA 原則上不應使用 Time-off。',workIds:[parent.id]});
+ for(const other of existing){
+  if(other.type!=='time-off'||other.id===candidate.id||other.status!=='active'||timeOffPurpose(other)!==timeOffPurpose(candidate))continue;
+  if(!timeOffOverlap(candidate,other,resolver,profile,existing))continue;
+  if(sameTimeOffWork(other,candidate))throw new Error('同一工作項目的 Time-off 時段不可重疊');
+  out.push({type:'time-off-overlap',message:'不同工作項目的 Time-off 時段重疊',workIds:[candidate.parentWorkItemId,other.parentWorkItemId]});
+ }
+ if(!parent)return out;
+ const current=existing.filter((o):o is TimeOff=>o.type==='time-off'&&o.status==='active'&&o.id!==candidate.id&&o.parentWorkItemId===parent.id);
+ const before=mealStatus(parent,current),after=mealStatus(parent,[...current,candidate]);
+ if(before.eligible&&!after.eligible)out.push({type:'meal',message:'今日沒有飯數',workIds:[parent.id]});
+ return out;
+}

@@ -15,10 +15,10 @@ const subscription = endpoint => ({
 });
 const appleSubscription = subscription('https://web.push.apple.com/test-push-subscription');
 
-async function fixture(t, send = async () => {}) {
+async function fixture(t, send = async () => {}, isPaused = () => false) {
   const directory = await mkdtemp(join(tmpdir(), 'fireman-push-test-'));
   const options = {publicKey: testKey, distPath: directory, dbPath: join(directory, 'queue.sqlite'),
-    send, now: () => clock};
+    send, isPaused, now: () => clock};
   let clock = startsAt;
   let service = createPushService(options);
   t.after(async () => {
@@ -59,6 +59,28 @@ const register = (app, sub = appleSubscription) =>
   app.request('POST', '/api/web-push/register', {subscription: sub});
 const replace = (app, token, jobs) => app.request('PUT', '/api/web-push/schedule', {jobs}, token);
 const job = (id, at) => ({id, at, date: '2027-01-07'});
+
+test('a paused service rejects old clients, stops dispatch mid-batch and still accepts withdrawal', async t => {
+  let paused = false;
+  const delivered = [];
+  const app = await fixture(t, async (_sub, payload) => {
+    delivered.push(payload.id);
+    paused = true;
+  }, () => paused);
+  const {body: {token}} = await register(app);
+  await replace(app, token, [job('first', startsAt), job('second', startsAt)]);
+  await app.runDue();
+  await app.runDue();
+  assert.deepEqual(delivered, ['first']);
+  assert.equal((await app.request('GET', '/api/web-push/config')).status, 503);
+  assert.equal((await register(app)).status, 503);
+  assert.equal((await replace(app, token, [])).status, 503);
+  assert.equal((await app.request('DELETE', '/api/web-push/schedule', undefined, token)).status, 204);
+  paused = false;
+  await app.runDue();
+  assert.deepEqual(delivered, ['first']);
+  assert.equal((await replace(app, token, [])).status, 401);
+});
 
 test('a device can register without an invite code, and schedule updates require its token', async t => {
   const app = await fixture(t);

@@ -1,4 +1,4 @@
-import type {AlarmConfig} from './types';
+import type {AlarmConfig,SpecialDuty} from './types';
 export const builtinSounds=[{id:'default',name:'清晨鈴聲',file:'/sounds/default.wav'},{id:'chime',name:'柔和鐘聲',file:'/sounds/chime.wav'},{id:'pulse',name:'節奏提示',file:'/sounds/pulse.wav'}] as const;
 export function validateTime(time:string){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('請選擇有效時間（00:00–23:59）');}
 export function validateAlarm(a:AlarmConfig){
@@ -10,4 +10,10 @@ export function initialWorkAlarmMode(alarm:import('./types').WorkAlarm|undefined
  if(alarm?.mode==='existing-alarm')return 'existing-alarm';
  if(alarm?.mode==='custom')return 'custom';
  return 'none';
+}
+
+// Legacy single-shift records have a separate next-day selector.
+export function specialAlarmBeforeStart(op:SpecialDuty,time:string){
+ if(op.alarm.mode!=='unconfigured'&&op.alarm.day==='next-day')return !op.endDate;
+ return time<(op.startTime??'09:00');
 }

@@ -1,4 +1,4 @@
-import {validateAlarm,validateTime} from '../domain/alarms';
+import {validateAlarm,validateTime,specialAlarmBeforeStart} from '../domain/alarms';
 export {builtinSounds,validateAlarm,validateTime} from '../domain/alarms';
 import type {IDBPDatabase} from 'idb';
 import type {AlarmConfig,NotificationConfig,UserProfile} from '../domain/types';
@@ -19,10 +19,14 @@ export async function readSettings(db:IDBPDatabase<AppSchema>):Promise<SettingsS
  const [profile,alarms,notifications,operations,history]=await Promise.all([tx.objectStore('profiles').get('profile'),tx.objectStore('alarms').getAll(),tx.objectStore('notifications').get('notifications'),tx.objectStore('overrides').count(),tx.objectStore('history').count()]);await tx.done;
  return {profile,alarms:alarms.sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id)),notifications:notifications??structuredClone(defaultNotifications),identityLocked:operations>0||history>0};
 }
-export async function completeSetup(db:IDBPDatabase<AppSchema>,profile:UserProfile,alarms:AlarmConfig[],notifications:NotificationConfig){
+export async function completeSetup(db:IDBPDatabase<AppSchema>,profile:UserProfile,alarms:AlarmConfig[],notifications:NotificationConfig,{skipAlarms=false}={}){
  if(!isOnboardingComplete(profile))throw new Error('首次設定未完成或個人資料無效');
- if(!alarms.length)throw new Error('請建立至少一個上班鬧鐘；可確認後關閉');
- alarms.forEach(validateAlarm);if(new Set(alarms.map(a=>a.id)).size!==alarms.length)throw new Error('鬧鐘 ID 重複');validateNotifications(notifications);
+ if(!skipAlarms){
+  if(!alarms.length)throw new Error('請建立至少一個上班鬧鐘；可確認後關閉');
+  alarms.forEach(validateAlarm);
+  if(new Set(alarms.map(a=>a.id)).size!==alarms.length)throw new Error('鬧鐘 ID 重複');
+  validateNotifications(notifications);
+ }
  const tx=db.transaction(['profiles','alarms','notifications','overrides','history'],'readwrite');
  try{
   const existing=await tx.objectStore('profiles').get('profile');
@@ -30,16 +34,31 @@ export async function completeSetup(db:IDBPDatabase<AppSchema>,profile:UserProfi
   const count=(await tx.objectStore('overrides').count())+(await tx.objectStore('history').count());
   if(count&&(!existing||identityChanged(existing,profile)))throw new Error('已有操作／歷史，不能改變身份；請先重設 App');
   // Incomplete onboarding may contain partial alarm settings; finish with the reviewed draft atomically.
-  await tx.objectStore('alarms').clear();for(const a of alarms)await tx.objectStore('alarms').add(a);
-  await tx.objectStore('profiles').put(profile);await tx.objectStore('notifications').put(notifications);await tx.done;
+  if(!skipAlarms){
+   await tx.objectStore('alarms').clear();
+   for(const a of alarms)await tx.objectStore('alarms').add(a);
+   await tx.objectStore('notifications').put(notifications);
+  }
+  await tx.objectStore('profiles').put(profile);
+  await tx.done;
  }catch(e){try{tx.abort();}catch{}await tx.done.catch(()=>{});throw e;}
 }
 export class LastAlarmConfirmationRequired extends Error {constructor(){super('你即將關閉最後一個上班鬧鐘。之後即使系統判斷為 Duty，也不會有任何一般上班鬧鐘響起。確定繼續？');}}
 export async function saveAlarm(db:IDBPDatabase<AppSchema>,alarm:AlarmConfig,confirmedLast=false){
- validateAlarm(alarm);const tx=db.transaction('alarms','readwrite');
- try{const all=await tx.store.getAll();const old=all.find(a=>a.id===alarm.id);
+ validateAlarm(alarm);
+ const tx=db.transaction(['alarms','overrides'],'readwrite');
+ const alarms=tx.objectStore('alarms');
+ try{const all=await alarms.getAll();const old=all.find(a=>a.id===alarm.id);
  if(old?.enabled&&!alarm.enabled&&!all.some(a=>a.id!==alarm.id&&a.enabled)&&!confirmedLast)throw new LastAlarmConfirmationRequired();
- await tx.store.put(alarm);await tx.done;
+ if(old?.time!==alarm.time){
+  for(const op of await tx.objectStore('overrides').getAll()){
+   if(op.status!=='active'||op.type!=='special-duty'||op.alarm.mode!=='existing-alarm'||!op.alarm.alarmIds.includes(alarm.id))continue;
+   if(!specialAlarmBeforeStart(op,alarm.time)){
+    throw new Error(`${op.date} 的 ${op.dutyType||'Special Duty'} 於 ${op.startTime??'09:00'} 開始。請選擇較早的時間或先更改該活動的鬧鐘。原時間已保留。`);
+   }
+  }
+ }
+ await alarms.put(alarm);await tx.done;
  }catch(e){try{tx.abort();}catch{}await tx.done.catch(()=>{});throw e;}
 }
 export async function deleteAlarm(db:IDBPDatabase<AppSchema>,id:string){
