@@ -1,8 +1,8 @@
 import {customEventEnd,isCustomEvent,type CustomEventNote} from './customEvents';
 import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {AlarmConfig,DateKey,FinalScheduleResolution,ManualOverride,Note,UserProfile} from '../types';
-import type {FinalScheduleResolver} from './finalSchedule';
-import {vacationDetails,vacationPeriods} from './vacation';
+import {resolveScheduleDays,type FinalScheduleResolver} from './finalSchedule';
+import {vacationDetails} from './vacation';
 import {allowsDsoaSource,isRotaSwapOrigin} from './work';
 import {parseDateKey} from '../validation/date';
 export const operationLabels:Record<ManualOverride['type'],string>={'change-duty':'CD','rota-swap':'CR','special-duty':'Special','dsoa':'DSOA','time-off':'Time-off','alarm-off':'Alarm Off',vacation:'Vacation','sick-leave':'Sick Leave'};
@@ -78,7 +78,7 @@ export function buildMonthView(resolver:FinalScheduleResolver,profile:UserProfil
  let unsupported=false;try{resolver.resolve(`${prefix}-01`,profile,overrides);}catch(e){if(!knownDates.some(d=>d.startsWith(`${year}-`)))unsupported=true;else throw e;}
  const relevantDates=knownDates.some(d=>d.startsWith(`${year}-`))?knownDates:Array.from({length:new Date(Date.UTC(year+1,0,1)).getTime()/86400000-new Date(Date.UTC(year,0,1)).getTime()/86400000},(_,i)=>parseDateKey(new Date(Date.UTC(year,0,i+1)).toISOString().slice(0,10)));
  const adjacent=Array.from({length:6},(_,i)=>[parseDateKey(new Date(Date.UTC(year,0,i-5)).toISOString().slice(0,10)),parseDateKey(new Date(Date.UTC(year+1,0,i+1)).toISOString().slice(0,10))]).flat();
- const resolved=unsupported?[]:[...new Set([...relevantDates,...adjacent])].sort().map(date=>resolver.resolve(date,profile,overrides));
+ const resolved=unsupported?[]:resolveScheduleDays(resolver,[...new Set([...relevantDates,...adjacent])].sort(),profile,overrides);
  const byDate=new Map(resolved.map(r=>[r.date,r]));const dr=detectDoubleRota(resolved);
  const days:CalendarDay[]=Array.from({length:count},(_,i)=>{
   const date=parseDateKey(`${prefix}-${String(i+1).padStart(2,'0')}`),weekday=new Date(`${date}T00:00:00Z`).getUTCDay(),r=byDate.get(date);

@@ -347,3 +347,30 @@ input, select, textarea, fieldset, .controls > * { min-width: 0; max-width: 100%
 .alarm-pause-banner span{display:block}
 .alarm-pause-notice h2{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .alarm-pause-notice p:last-child{margin-bottom:0}
+
+/* First launch and settings help */
+main.install-intro,.install-guide,.welcome{max-width:36rem;margin-inline:auto}
+.install-intro{padding-top:clamp(16px,4vh,52px)}
+.install-guide{line-height:1.55;padding:clamp(16px,5vw,28px)}
+.install-heading{display:flex;align-items:center;gap:14px}
+.install-heading img{border-radius:14px}
+.install-heading h2{margin:1px 0 0;font-size:1.55rem}
+.platform-picker{display:flex;gap:4px;padding:4px;border-radius:13px;background:var(--soft)}
+.platform-picker button{flex:1;min-height:42px;border:0;background:transparent;font-weight:600}
+.platform-picker [aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 1px 5px #18202b22}
+.install-guide ol{padding:0;list-style:none;counter-reset:steps}
+.install-guide li{position:relative;counter-increment:steps;padding:1px 0 0 40px;margin-block:16px;min-height:30px}
+.install-guide li::before{content:counter(steps);position:absolute;inset:0 auto auto 0;background:var(--soft);color:var(--accent);border-radius:50%;width:28px;line-height:28px;text-align:center;font-weight:700}
+.install-guide svg{vertical-align:middle;color:var(--accent)}
+.install-guide summary{cursor:pointer;font-size:.92rem}
+.install-storage{font-size:.88rem;color:var(--muted);background:var(--soft);border-radius:10px;padding:12px}
+.continue-web{width:100%;min-height:46px;font-weight:600}
+.alarm-pause-banner,.identity-warning{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.alarm-pause-banner button,.identity-warning button,.alarm-pause-notice button{min-height:44px;flex:none}
+.welcome .install-guide{padding:0;border:0;margin-top:18px;background:transparent}
+.backup-panel summary{font-weight:650;cursor:pointer;padding-block:10px}
+.backup-panel label{margin-top:16px}
+.backup-panel input[type=file]{box-sizing:border-box;max-width:100%;width:100%}
+.backup-review{background:var(--soft);padding:14px;border-radius:12px;margin-top:12px}
+.backup-review button{margin:4px}
+.setup-restore{max-width:640px;margin:-12px auto 32px;padding-inline:16px}

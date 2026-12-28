@@ -1,6 +1,10 @@
 import {pwaAlarmsPaused} from './pwaAlarmPolicy.js';
 import {cleanupOutdatedCaches,precacheAndRoute} from 'workbox-precaching';
-precacheAndRoute(self.__WB_MANIFEST);
+// Match the cached shell while leaving the original deep link in location.search.
+precacheAndRoute(self.__WB_MANIFEST,{
+ ignoreURLParametersMatching:[/^(dutyReminderDate|alarm|scheduleDate)$/,/^utm_/,/^fbclid$/],
+ cleanURLs:false
+});
 cleanupOutdatedCaches();
 // An already in-transit reminder can outlive server cancellation.
 self.addEventListener('push',event=>{
@@ -31,5 +35,19 @@ self.addEventListener('notificationclick',event=>{
   const client=windows.find(c=>new URL(c.url).origin===self.location.origin);
   if(client){await client.focus();client.postMessage(webDuty?{type:'WEB_DUTY_OPEN',date:data.date}:{type:'ALARM_WAKE',occurrenceId:data.occurrenceId,scheduleDate:data.scheduleDate});}
   else await self.clients.openWindow(url.href);
+ })());
+});
+
+// A waiting worker should only interrupt the settings page that opted in.
+// Workbox's autoUpdate registration reloads it on activation.
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='ACTIVATE_IF_ALONE'||!event.source)return;
+ event.waitUntil((async()=>{
+  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  if(windows.length!==1||windows[0].id!==event.source.id){
+   event.source.postMessage({type:'UPDATE_BLOCKED'});
+   return;
+  }
+  await self.skipWaiting();
  })());
 });

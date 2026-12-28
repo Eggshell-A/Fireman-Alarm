@@ -7,7 +7,7 @@ export type DutyState = 'Duty'|'Off';
 export type DutyReason = 'base-duty'|'base-off'|'rota'|'change-duty'|'rota-swap'|'special-duty';
 export interface RotaConfig { primary:RotaNumber; secondary:{number:RotaNumber;suffix:RotaSuffix} }
 export interface GlobalAlarmState {globallyPaused:boolean}
-export interface UserProfile { id:'profile'; team:Team; timezone:'Asia/Hong_Kong'; rota:RotaConfig; setupCompleted:boolean; tutorialCompleted:boolean; theme:'light'|'dark'; countdownEnabled?:boolean; globalAlarmState?:GlobalAlarmState }
+export interface UserProfile { id:'profile'; team:Team; timezone:'Asia/Hong_Kong'; rota:RotaConfig; setupCompleted:boolean; tutorialCompleted:boolean; theme:'light'|'dark'; countdownEnabled?:boolean; alarmPauseAccepted?:boolean; identityLockAccepted?:boolean; globalAlarmState?:GlobalAlarmState }
 export type VerificationStatus='verified'|'projected';
 export interface BaselineScheduleDay { readonly date:DateKey; readonly dutyTeam:Team; readonly isPublicHoliday:boolean }
 export interface RotaCell { readonly id:string; readonly month:number; readonly startDate:DateKey; readonly endDate:DateKey; readonly primary:RotaNumber; readonly secondary:`${RotaNumber}${RotaSuffix}`; readonly rawSecondary:string; readonly page:number; readonly bounds:readonly number[] }

@@ -1,3 +1,4 @@
+import {transferWorkReferences} from './workReferences';
 import type {AlarmConfig,DateKey,DomainConflict,FinalScheduleResolution,HistoryEntry,ManualOverride,UserProfile} from '../types';
 import {validateAlarm,specialAlarmBeforeStart} from '../alarms';
 import {affectedDates,isActive} from './finalSchedule';
@@ -14,11 +15,13 @@ export function dailyClaimChanges(resolver:FinalScheduleResolver,s:OperationSnap
  for(const claim of s.overrides){
   if(claim.type!=='time-off'||!claim.dailyRange||!isActive(claim)||!next.some(o=>o.id===claim.id&&isActive(o)))continue;
   const before=dailyClaimMinutes(claim,resolver,s.profile,s.overrides);
-  const after=dailyClaimMinutes(claim,resolver,s.profile,next);
+  const current=next.find(o=>o.id===claim.id);
+  if(current?.type!=='time-off')continue;
+  const after=dailyClaimMinutes(current,resolver,s.profile,next);
   if(before===after)continue;
   warnings.push({type:'daily-credit',message:`${claim.date} Claim Time-off 由 ${formatDuration(before)} 改為 ${formatDuration(after)}`,workIds:[claim.parentWorkItemId]});
   // Never rewrite an already discrepant historical entry as a side effect of another edit.
-  if(claim.creditedMinutes===before)adjustedClaims.push({...claim,creditedMinutes:after});
+  if(claim.creditedMinutes===before)adjustedClaims.push({...current,creditedMinutes:after});
  }
  return {adjustedClaims,warnings};
 }
@@ -33,7 +36,8 @@ export function planModification(resolver:FinalScheduleResolver,s:OperationSnaps
   o.id===id&&isActive(o)&&o.type==='vacation'&&o.date===operation.date&&o.workItemId===operation.workItemId);
  if(unique.some(id=>!collisions.includes(id)&&!editsTimeOff(id)&&!editsVacation(id)))return conflict('取代目標已變更或並非此操作的衝突；請重新預覽');
  const removed=s.overrides.filter(o=>unique.includes(o.id)&&isActive(o));
- const remaining=s.overrides.filter(o=>!unique.includes(o.id));
+ const retainedOps=s.overrides.filter(o=>!unique.includes(o.id));
+ const remaining=transferWorkReferences(retainedOps,removed.length===1?removed[0]:undefined,operation);
  const preliminary=resolver.conflicts(operation,s.profile,remaining);
  const hard=preliminary.filter(c=>!(operation.type==='rota-swap'||operation.type==='change-duty')||c.currentModification?.type!=='dsoa');
  const conflicts=hard;

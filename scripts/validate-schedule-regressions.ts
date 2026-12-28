@@ -322,3 +322,66 @@ test('B07 removing then reinstating the last credited session invalidates and re
  await undo(leave.id);
  await total(480);
 });
+
+test('M02 changing notes and label retains daily claims, Vacation and Undo',async()=>{
+ const claim=await dailyClaim();
+ const saved=await save(claim);
+ const leave=await save(vacation(march[1],claim.parentWorkItemId+':'+march[1]));
+ const edited:SpecialDuty={...special(march[0],march[2]),pattern:'daily',note:'備註',dutyType:'課程'};
+ const preview=await previewModification(db,edited,[claim.parentWorkItemId]);
+ assert(preview.ok);
+ assert.equal(preview.invalidated.length,0);
+ const h=await save(edited,[claim.parentWorkItemId]);
+ await reopen();await total(960);
+ for(const item of [saved,leave])assert.equal((await db.get('overrides',item.operationId))?.status,'active');
+ const shortened=await previewModification(db,{...edited,endTime:'13:00'},[h.operationId]);
+ assert(shortened.ok&&shortened.invalidated.length>0);
+ await undo(h.id);
+ await total(960);
+ await undo(leave.id);
+ await total(1440);
+});
+test('M03 guarded last cycle in 2100',async()=>{
+ const html=await form(date('2100-11-07'),{kind:'rota-swap',slot:'primary',label:'CR'});
+ assert.match(html,/2100 年/);
+});
+test('H06 midnight remainder navigates to the work-owning schedule day',async()=>{
+ await save({...vacation(duty,normal,'custom'),startTime:'09:00',endTime:'01:00',endNextDay:true});
+ const dash=buildDashboard(resolver,await readCalendarSnapshot(db),[duty,date('2027-01-08')],atHongKong(duty,'23:00'));
+ assert.equal(dash.nextActualWork?.items[0].date,'2027-01-08');
+ assert.equal(dash.nextActualWork?.scheduleDate,duty);
+ const {buildReminderPlan}=await import('../src/domain/nativeAlarm/reminders');
+ const settings={id:'notifications',tomorrowDuty:{enabled:true,time:'20:00'},doubleRotaReminder:{enabled:false,time:'20:00'}} as const;
+ const days=[dash.todayState!,dash.tomorrowState!];
+ const reminders=buildReminderPlan([...days,...days],settings,atHongKong(duty,'17:00'));
+ assert.deepEqual(reminders.map(r=>r.targetDate),['2027-01-08']);
+ assert.equal(getEffectiveAlarmOccurrences(days,[alarm]).length,0);
+});
+test('H07 official updates review intermediate days except exclusive midnight and reversed work',async()=>{
+ const {fixtureOfficialSource,reconcileOfficialSource}=await import('../src/domain/schedule/reconciliation');
+ const mid=date('2028-01-02');
+ const shift=special(date('2028-01-01'),date('2028-01-03'));
+ const base=resolver.resolve(mid,profile);
+ const provider=fixtureOfficialSource([{date:mid,isPublicHoliday:false,dutyTeam:base.base.dutyTeam==='A'?'B':'A'}],[...base.rota.sourceCells]);
+ const report=reconcileOfficialSource(provider,[mid],profile,[shift,{...shift,id:'excluded',endDate:mid,endTime:'00:00'},{...shift,id:'cancelled',status:'reverted'}]);
+ assert(report.requiresReview);
+ assert.deepEqual(report.differences[0].manualOperationIds,[shift.id]);
+});
+test('M04 mixed Special Duty units and P01 optimized roster preserve full resolution',async()=>{
+ const {resolveScheduleDays}=await import('../src/domain/schedule/finalSchedule');
+ const {specialDetail,statLabel,specialTotals}=await import('../src/domain/schedule/display');
+ const fixed:SpecialDuty={...special(march[0],march[1]),pattern:'daily',recordUnit:'days'};
+ assert.match(specialDetail(fixed).period,/每日/);
+ assert.equal(statLabel('Claim Time-off'),'Claim Time-off（賺取）');
+ assert.equal(statLabel('Time-off'),'Time-off（扣減）');
+ const ops=[fixed,{...special(march[2]),id:'hours'}];
+ const days=resolveScheduleDays(resolver,march,profile,ops);
+ assert.equal(specialTotals(rangeScheduleSummary(days,ops,march[0],march[2])),'2 天 · 8 小時');
+ const claim=await dailyClaim();
+ await save(claim);
+ await save(vacation(march[1],claim.parentWorkItemId+':'+march[1]));
+ const {overrides}=await readCalendarSnapshot(db);
+ for(const overridesToCheck of [overrides,[...overrides.map(o=>o.type==='special-duty'?{...o,pattern:'continuous' as const}:o),{...draft,id:'sick',type:'sick-leave' as const,date:march[1]}]]){
+  assert.deepEqual(resolveScheduleDays(resolver,march,profile,overridesToCheck),march.map(d=>resolver.resolve(d,profile,overridesToCheck)));
+ }
+});

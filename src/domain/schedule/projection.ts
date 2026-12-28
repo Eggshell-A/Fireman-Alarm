@@ -1,4 +1,4 @@
-import type {BaselineScheduleDay,DateKey,RotaCell} from '../types';
+import type {DateKey,RotaCell} from '../types';
 import type {FutureScheduleGenerator} from './baseSchedule';
 import {addDays,DAY_MS} from '../clock';
 import {parseDateKey} from '../validation/date';

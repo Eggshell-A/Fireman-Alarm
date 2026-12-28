@@ -7,7 +7,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const paused=!process.argv.includes('--enabled');
 const methods=[];
 let buildDir=process.env.FIREMAN_PRIOR_DIST||'dist';
-let confirmDelete=false;
+let confirmDelete=false,update=false;
 const server=http.createServer((req,res)=>{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
  if(path.startsWith('/api/')){
@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
  try{
   const data=readFileSync(buildDir+file);
   const type={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wav':'audio/wav'}[extname(file)];
-  res.writeHead(200,{'Content-Type':type||'application/octet-stream','Cache-Control':'no-store'}).end(data);
+  res.writeHead(200,{'Content-Type':type||'application/octet-stream','Cache-Control':'no-store'}).end(update&&file==='/sw.js'?data+'\n// update fixture':data);
  }catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -38,8 +38,19 @@ try{
   await old.goto(origin);
   const click=name=>old.getByRole('button',{name,exact:true}).click();
   for(const val of ['A','3','A']){await old.locator('select').first().selectOption(val);await click('下一步');}
-  await old.locator('.alarm-card input[type=time]').fill('08:10');
-  await click('儲存鬧鐘');await click('下一步');await click('下一步');await click('完成設定');await click('知道了');
+  const wasPaused=await old.locator('.alarm-card input[type=time]').count()===0;
+  if(!wasPaused){
+   await old.locator('.alarm-card input[type=time]').fill('08:10');
+   await click('儲存鬧鐘');await click('下一步');
+  }
+  await click('下一步');await click('完成設定');await click('知道了');
+  if(wasPaused)await old.evaluate(async()=>{
+   const db=await new Promise((ok,no)=>{const r=indexedDB.open('fire-rota-live');r.onsuccess=()=>ok(r.result);r.onerror=no;});
+   const tx=db.transaction('alarms','readwrite');
+   tx.objectStore('alarms').put({id:'retained',name:'上班',time:'08:10',enabled:true,ringtone:{kind:'builtin',id:'default'},vibration:true,snoozeMinutes:5,maxSnoozes:1});
+   await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=no;});
+   db.close();
+  });
   await old.locator('.status-pair').waitFor();
   await old.getByText('知道了',{exact:true}).waitFor({state:'hidden'});
   await old.evaluate(async()=>{await navigator.serviceWorker.ready;});
@@ -114,6 +125,13 @@ try{
   assert.deepEqual(errors,[]);
   console.log('Chrome',browser.version(),'prior installed shell to offline paused upgrade and reconnect passed');
  }else{
+  await p.getByRole('heading',{name:'加入主畫面'}).waitFor();
+  assert.equal(await p.locator('select').count(),0);
+  assert.match(await text(),/分開儲存/);
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await button('Android');assert.match(await text(),/Chrome/);await button('iPhone');
+  if(process.env.FIREMAN_CAPTURE_DIR)await p.screenshot({path:process.env.FIREMAN_CAPTURE_DIR+'/install.png',fullPage:true});
+  await button('繼續使用網頁版');
   for(const val of ['A','3','A']){await p.locator('select').first().selectOption(val);await button('下一步');}
   const alarmTimes=p.locator('.alarm-card input[type=time]');
   if(paused){
@@ -142,6 +160,8 @@ try{
   if(paused){
    assert.match(await text(),/開發中/);
    assert.doesNotMatch(await text(),/新增上班鬧鐘|測試鬧鐘|要求通知權限|開啟鎖屏提醒/);
+   assert.doesNotMatch(await text(),/工作倒數/);
+   await button('查看使用提示');await p.getByRole('heading',{name:'加入主畫面'}).waitFor();await button('知道了');
    await openDay('2027-01-03');
    assert.doesNotMatch(await text(),/當日鬧鐘/);
    await button('新增 DSOA');
@@ -176,7 +196,56 @@ try{
    await p.waitForFunction(()=>!localStorage.getItem('fire-rota-web-push-device'));
    await button('設定');assert.match(await text(),/已撤回/);
    assert(methods.length>=2&&methods.every(([method,path])=>method==='DELETE'&&path==='/api/web-push/schedule'));
+   await p.locator('.alarm-pause-notice').getByText('確定',{exact:true}).click();
+   await p.locator('.identity-warning button').click();
+   await p.locator('.identity-warning').waitFor({state:'detached'});
+   await p.reload();await p.locator('.status-pair').waitFor();
+   assert.equal(await p.locator('.alarm-pause-banner').count(),0);
+   await button('設定');
+   assert.equal(await p.locator('.identity-warning').count(),0);
+   assert(await p.locator('.settings-page select').first().isDisabled());
+   await p.locator('.backup-panel summary').click();
+   const [download]=await Promise.all([p.waitForEvent('download',{timeout:6000}),button('匯出本機備份')]);
+   const file={name:'backup.json',mimeType:'application/json',buffer:readFileSync(await download.path())};
+   await p.locator('input[type=file]').setInputFiles(file);
+   await p.getByText('備份預覽 · 尚未寫入').waitFor();
+   assert.equal(await p.getByRole('button',{name:'確認還原至空白裝置'}).count(),0);
+   const other=await browser.newContext({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+   await other.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+   await other.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+   const q=await other.newPage();q.setDefaultTimeout(6000);
+   await q.goto(origin);await q.locator('select').first().waitFor();
+   assert.equal(await q.locator('.install-guide').count(),0);
+   await q.locator('.backup-panel summary').click();
+   await q.locator('input[type=file]').setInputFiles(file);
+   await q.getByText('備份預覽 · 尚未寫入').waitFor();
+   assert(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await q.getByRole('button',{name:'確認還原至空白裝置'}).click();
+   await q.locator('.status-pair').waitFor();
+   assert.match(await q.locator('.identity-summary').innerText(),/A隊.*3A/);
+   await other.close();
+   console.log('Backup preview and standalone restore passed');
+   await context.setOffline(true);await button('檢查更新');
+   await p.getByText(/暫時無法檢查更新/).waitFor();await context.setOffline(false);
+   const second=await context.newPage();
+   await second.goto(origin);await second.locator('.status-pair').waitFor();
+   await second.getByRole('button',{name:'月曆',exact:true}).click();
+   await second.getByRole('button',{name:'前往日期',exact:true}).click();
+   const draft=second.locator('dialog input[type=date]');
+   await draft.fill('2027-04-21');
+   update=true;await button('檢查更新');await button('立即更新');
+   await p.getByText(/請先儲存修改並關閉其他消防輪值分頁/).waitFor();
+   assert.equal(await draft.inputValue(),'2027-04-21');
+   await second.close();await button('立即更新');
+   await p.locator('.status-pair').waitFor();
+   assert.deepEqual(await times(),['08:30']);
+   console.log('Offline check, two-window deferral and explicit update passed');
+   await button('紀錄');
+   await p.getByRole('button',{name:'查看 Claim Time-off（賺取） 詳情'}).waitFor();
+   await p.getByRole('button',{name:'查看 Time-off（扣減） 詳情'}).waitFor();
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await openDay('2027-01-09');
+   assert.doesNotMatch(await text(),/星期六 · 星期六/);
    await button('管理／取代 Special Duty');
    await p.getByLabel('Duty 開始時間').fill('08:00');
    await button('預覽修改');
@@ -192,6 +261,11 @@ try{
    assert.equal(await p.evaluate(()=>window.permissionRequests),0);
    await context.setOffline(true);await p.reload();await p.locator('.status-pair').waitFor();
    assert.deepEqual(await times(),['08:30']);
+   for(const query of ['dutyReminderDate=2027-01-03','alarm=old&scheduleDate=2027-01-03']){
+    await p.goto(origin+'/?'+query);
+    await p.locator('.day-detail h1').getByText('2027-01-03').or(p.locator('.day-detail h1').filter({hasText:'2027-01-03'})).first().waitFor();
+   }
+   assert.equal(await p.evaluate(()=>fetch('/api/web-push/config').then(()=>true,()=>false)),false);
    assert.equal(await p.evaluate(()=>window.permissionRequests),0);
   }else{
    await alarmTimes.first().fill('08:20');

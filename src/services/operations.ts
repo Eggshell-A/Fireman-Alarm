@@ -1,3 +1,4 @@
+import {transferWorkReferences} from '../domain/schedule/workReferences';
 import {dailyClaimChanges,planModification,snapshotToken} from '../domain/schedule/modification';
 import type {IDBPDatabase} from 'idb';
 import type {AppSchema} from '../storage/schema';
@@ -30,9 +31,13 @@ export async function changeOperation(db:IDBPDatabase<AppSchema>,command:({kind:
  const tx=db.transaction(['profiles','overrides','history','alarms'],'readwrite');
  try{
  const profile=await tx.objectStore('profiles').get('profile');if(!profile)throw new Error('先儲存個人設定');
- const ops=await tx.objectStore('overrides').getAll(),history=await tx.objectStore('history').getAll();
+ const original=await tx.objectStore('overrides').getAll(),history=await tx.objectStore('history').getAll();
  const alarms=await tx.objectStore('alarms').getAll();
+ let ops=original;
  const snapshot={profile,overrides:ops,history,alarms};
+ async function writeReferences(){
+  for(const [index,op] of ops.entries())if(op!==original[index])await tx.objectStore('overrides').put(op);
+ }
  if(command.kind==='add'&&(command.operation.type==='dsoa'||command.operation.type==='time-off'||command.operation.type==='vacation'||command.operation.type==='sick-leave')&&!command.requirePreview)throw new Error('DSOA、Time-off、Vacation 及 Sick Leave 必須先預覽並確認');
  if(command.expectedToken!==undefined&&command.expectedToken!==snapshotToken(snapshot)){
   await tx.done;return {ok:false,conflicts:[{dates:[],oldModification:'operation' in command?command.operation:null,currentModification:null,reason:'資料在預覽後已變更，未儲存；請重新整理並再次預覽',options:['keep-current']}]};
@@ -44,8 +49,10 @@ export async function changeOperation(db:IDBPDatabase<AppSchema>,command:({kind:
   if(!plan.ok){await tx.done;return plan;}
   const candidate=plan.operation;
   const id=uid();const dates=plan.rows.map(r=>r.date);
+  ops=transferWorkReferences(original,plan.removed.length===1?plan.removed[0]:undefined,candidate);
   const next=[...ops.map(o=>plan.replaceIds.includes(o.id)?{...o,status:'reverted' as const,replacedBy:candidate.id}:plan.invalidated.some(x=>x.id===o.id)?{...o,status:'invalidated' as const,invalidatedByOperationId:candidate.id,invalidationReason:'因相關工作安排改變而失效'}:o),candidate];
-  const record:HistoryEntry={id,operationId:candidate.id,operationType:candidate.type,affectedDates:dates,beforeSummary:summary(dates,profile,ops),afterSummary:summary(dates,profile,next),targetEntityIds:[candidate.id,...plan.replaceIds,...plan.invalidated.map(o=>o.id),...plan.adjustedClaims.map(o=>o.id)],undoStatus:'active',reverted:false,sequence:Math.max(0,...history.map(h=>h.sequence??0))+1,createdAt:now(),replacedOperationIds:plan.replaceIds,baseVerificationStatus:plan.rows.some(r=>r.before.verificationStatus==='projected')?'projected':'verified'};
+  const record:HistoryEntry={id,operationId:candidate.id,operationType:candidate.type,affectedDates:dates,beforeSummary:summary(dates,profile,original),afterSummary:summary(dates,profile,next),targetEntityIds:[candidate.id,...plan.replaceIds,...plan.invalidated.map(o=>o.id),...plan.adjustedClaims.map(o=>o.id)],undoStatus:'active',reverted:false,sequence:Math.max(0,...history.map(h=>h.sequence??0))+1,createdAt:now(),replacedOperationIds:plan.replaceIds,baseVerificationStatus:plan.rows.some(r=>r.before.verificationStatus==='projected')?'projected':'verified'};
+  await writeReferences();
   for(const old of plan.removed){
    await tx.objectStore('overrides').put({...old,status:'reverted',replacedBy:candidate.id});
    for(const h of history.filter(h=>h.operationId===old.id&&!h.reverted&&h.undoStatus!=='undone'))await tx.objectStore('history').put({...h,reverted:true,undoStatus:'undone',replacedBy:id});
@@ -82,6 +89,7 @@ export async function changeOperation(db:IDBPDatabase<AppSchema>,command:({kind:
  const reversing=command.kind==='undo'||command.kind==='cancel-vacation';
  const undoCancellation=entry?.operationType==='cancel-vacation';
  const restoredReplacements=command.kind==='undo'&&!undoCancellation&&entry?.operationType!=='cancel-alarm-off'?ops.filter(o=>entry?.replacedOperationIds?.includes(o.id)&&o.status==='reverted'&&o.replacedBy===op.id):[];
+ if(restoredReplacements.length===1)ops=transferWorkReferences(original,op,restoredReplacements[0]);
  // A deletion removes the whole Vacation, while Undo of an edit restores just its previous version.
  const causes=new Set<string>();
  if(reversing&&entry?.operationType!=='cancel-alarm-off')causes.add(entry?.operationType==='cancel-vacation'?entry.id:op.id);
@@ -121,9 +129,10 @@ export async function changeOperation(db:IDBPDatabase<AppSchema>,command:({kind:
  if(conflicts.length){await tx.done;return {ok:false,conflicts};}
  const {adjustedClaims,warnings:creditWarnings}=dailyClaimChanges(resolver,snapshot,next);
  for(const claim of adjustedClaims)if(!dates.includes(claim.date))dates.push(claim.date);
- const record:HistoryEntry={id:uid(),sequence:Math.max(0,...history.map(h=>h.sequence??0))+1,operationId:op.id,operationType:type,affectedDates:dates,beforeSummary:summary(dates,profile,ops),afterSummary:summary(dates,profile,next),targetEntityIds:[op.id,...restore.map(o=>o.id),...invalidated.map(o=>o.id),...adjustedClaims.map(o=>o.id)],undoStatus:'active',reverted:false,createdAt:now(),baseVerificationStatus:dates.some(d=>resolver.resolve(d,profile,ops).verificationStatus==='projected')?'projected':'verified',...(entry?{undoOf:entry.id}:{})};
+ const record:HistoryEntry={id:uid(),sequence:Math.max(0,...history.map(h=>h.sequence??0))+1,operationId:op.id,operationType:type,affectedDates:dates,beforeSummary:summary(dates,profile,original),afterSummary:summary(dates,profile,next),targetEntityIds:[op.id,...restore.map(o=>o.id),...invalidated.map(o=>o.id),...adjustedClaims.map(o=>o.id)],undoStatus:'active',reverted:false,createdAt:now(),baseVerificationStatus:dates.some(d=>resolver.resolve(d,profile,ops).verificationStatus==='projected')?'projected':'verified',...(entry?{undoOf:entry.id}:{})};
  if(command.kind==='cancel-vacation'&&dependents.length)record.restoredInvalidations=dependents.map(o=>({id:o.id,by:o.invalidatedByOperationId!}));
  if(reversing&&command.previewOnly){const around=[...new Set(dates.flatMap(d=>[-2,-1,0,1,2].map(n=>addDays(d,n))))].sort();const work=around.flatMap(d=>resolver.resolve(d,profile,next).effectiveWorkItems);const warnings=timelineWarnings(work).filter(w=>w.workIds.some(id=>dates.some(d=>resolver.resolve(d,profile,next).effectiveWorkItems.some(x=>x.id===id)))).map(w=>w.message);warnings.push(...creditWarnings.map(w=>w.message));await tx.done;return {ok:true,historyId:'preview',preview:{affectedDates:dates,beforeSummary:record.beforeSummary,afterSummary:record.afterSummary,invalidatedIds:invalidated.map(o=>o.id),restoredIds:restore.map(o=>o.id),warnings}};}
+ await writeReferences();
  for(const claim of adjustedClaims)await tx.objectStore('overrides').put(claim);
  await tx.objectStore('overrides').put(op);
  for(const old of invalidated){

@@ -75,7 +75,7 @@ export async function deleteAlarm(db:IDBPDatabase<AppSchema>,id:string){
  await tx.done;
 }
 export async function saveNotifications(db:IDBPDatabase<AppSchema>,n:NotificationConfig){validateNotifications(n);await db.put('notifications',n);}
-export async function savePreference(db:IDBPDatabase<AppSchema>,patch:Partial<Pick<UserProfile,'theme'|'tutorialCompleted'|'countdownEnabled'>>){
+export async function savePreference(db:IDBPDatabase<AppSchema>,patch:Partial<Pick<UserProfile,'theme'|'tutorialCompleted'|'countdownEnabled'|'alarmPauseAccepted'|'identityLockAccepted'>>){
  if(patch.countdownEnabled!==undefined&&typeof patch.countdownEnabled!=='boolean')throw new Error('倒數開關無效');
  if(patch.theme!==undefined&&!['light','dark'].includes(patch.theme))throw new Error('外觀設定無效');
  if(patch.tutorialCompleted!==undefined&&typeof patch.tutorialCompleted!=='boolean')throw new Error('教學狀態無效');

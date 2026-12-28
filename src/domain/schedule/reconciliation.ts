@@ -1,6 +1,6 @@
 import {baselineDays,rotaCells} from '../../data/baseline/2027';
 import {BaseScheduleResolver,type BaselineProvider} from './baseSchedule';
-import {FinalScheduleResolver} from './finalSchedule';
+import {affectedDates,FinalScheduleResolver} from './finalSchedule';
 import {projectedGenerator} from './projection';
 import type {BaselineScheduleDay,DateKey,DomainConflict,Holiday,ManualOverride,OfficialSourceRecord,RotaCell,UserProfile,VerificationStatus} from '../types';
 
@@ -22,7 +22,7 @@ export function reconcileOfficialSource(official:OfficialScheduleSource,dates:Da
   const signature=(cells:readonly RotaCell[])=>cells.map(c=>`${c.primary}/${c.secondary}`);
   const oldCodes=signature(old.rota.sourceCells),newCodes=signature(next.rota.sourceCells);
   if(old.base.dutyTeam===next.base.dutyTeam&&JSON.stringify(oldCodes)===JSON.stringify(newCodes))continue;
-  const impacted=operations.filter(o=>o.status==='active'&&(o.type==='change-duty'?[o.sourceDate,o.targetDate].includes(date):o.type==='rota-swap'?[o.originalRotaOffDate,o.newRotaOffDate].includes(date):o.date===date));
+  const impacted=operations.filter(o=>o.status==='active'&&affectedDates(o).includes(date));
   const conflicts=impacted.flatMap(op=>{
    const found=newFinal.conflicts(op,profile,operations.filter(o=>o.id!==op.id),true);
    if(op.type==='alarm-off'&&!newFinal.resolve(date,profile,operations.filter(o=>o.id!==op.id)).effectiveWorkItems.length)found.push({dates:[date],oldModification:op,currentModification:null,reason:'新官方排班下此日沒有工作，Alarm Off 失去對象',options:['keep-current','undo-dependent-first','choose-other-date']});

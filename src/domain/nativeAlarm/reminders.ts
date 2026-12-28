@@ -19,9 +19,10 @@ export function buildReminderPlan(days:FinalScheduleResolution[],settings:Notifi
   if(triggerInstant>now&&triggerInstant<=end)reminders.push({id:`fire-rota-reminder-${kind}-${targetDate}`,kind,targetDate,triggerInstant,title,body});
  }
  if(settings.tomorrowDuty.enabled){
-  for(const day of days){
-   if(day.effectiveWorkItems.some(work=>work.date===day.date))add('tomorrow-duty',day.date,settings.tomorrowDuty.time,'明日當值',`${day.date} 有工作安排，請查看輪值。`);
-  }
+  // Vacation can move the first remaining work to the next calendar date.
+  // A continuous shift may also appear in several roster rows.
+  const dates=new Set(days.flatMap(day=>day.effectiveWorkItems.map(work=>work.date)));
+  for(const date of dates)add('tomorrow-duty',date,settings.tomorrowDuty.time,'明日當值',`${date} 有工作安排，請查看輪值。`);
  }
  return reminders.sort((a,b)=>a.triggerInstant-b.triggerInstant||a.id.localeCompare(b.id)).slice(0,28);
 }

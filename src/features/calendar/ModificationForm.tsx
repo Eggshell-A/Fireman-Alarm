@@ -185,7 +185,9 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
  async function preview(ids:string[]=[]){setBusy(true);setError('');try{const result=await onPreview(operation(),ids.length?ids:existing?[existing.id]:[]);if(result.ok){setPlan(result);setConflicts([]);}else{setConflicts(result.conflicts);setPlan(undefined);}}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  async function save(){if(!plan)return;setBusy(true);try{const result=await onCommit(plan,claimAfterSave);if(result.ok){if(!claimAfterSave)onClose();}else{setPlan(undefined);setConflicts(result.conflicts??[]);}}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const cdChoices=[addDays(date,-1),addDays(date,1)].flatMap(d=>{try{return [{date:d,team:finalScheduleResolver.resolve(d,snapshot.profile).base.dutyTeam}];}catch{return [];}});
- const {start:cycleStart,end:cycleEnd}=cycleFor(date);
+ const cycle=cycleFor(date);
+ const cycleStart=cycle.start<'1900-01-01'?parseDateKey('1900-01-01'):cycle.start;
+ const cycleEnd=cycle.end>'2100-12-31'?parseDateKey('2100-12-31'):cycle.end;
  const crChoicesByMonth=useMemo(()=>{
   const groups=new Map<string,{date:DateKey;label:string}[]>();
   if(action.kind!=='rota-swap')return groups;
@@ -217,6 +219,7 @@ export function ModificationForm({date,action,snapshot,onClose,onAction,onPrevie
   <label>對方姓名／編號（選填）<input value={name} onChange={e=>setName(e.target.value)}/></label>
   <label>對方 Rota<select value={counterRota} onChange={e=>setCounterRota(e.target.value)}><option value="">留空</option>{target&&finalScheduleResolver.resolve(target,snapshot.profile).rota.sourceCells.flatMap(c=>[c.primary,c.secondary]).filter((v,i,a)=>a.indexOf(v)===i).map(code=><option key={code} value={code}>{code}</option>)}</select></label>
   <p className="muted">請自行確認對方該日可交換。清單只列同一 Cycle（{cycleStart} 至 {cycleEnd}）內可選的本隊當值日。</p>
+  {(cycleStart!==cycle.start||cycleEnd!==cycle.end)&&<p>僅能選擇 1900 至 2100 年內的日期。</p>}
  </>}
  {action.kind==='special-duty'&&<>
  <label>結束日期<input type="date" min={specialStartDate} value={specialEndDate} onChange={e=>{

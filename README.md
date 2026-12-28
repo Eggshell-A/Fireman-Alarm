@@ -1,6 +1,28 @@
-# 消防輪值 PWA — Phase 5
+# 消防輪值 PWA
 
-已完成 Home Dashboard；停止在 Phase 5，等待人工驗收。
+## 0.1.1 本機候選版本
+
+- 鬧鐘、通知權限及工作倒數暫停。請另設手機鬧鐘。保留舊設定和歷史，舊裝置撤回未送出的提醒期間仍會顯示狀態。
+- 首次設定前可參考「加入主畫面」，或選「繼續使用網頁版」。已安裝的用戶可在「設定 → 查看使用提示」重看步驟。
+- Safari 與主畫面版分開儲存。遷移前請在原版本「設定 → 輪值資料備份與預覽」匯出並預覽檔案，於新版本首次設定畫面選「已有備份？從檔案還原」。僅支援空白資料庫，不合併或覆蓋。檔案包含個人資料，未加密，請自行妥善保管。校驗碼用於檢查檔案完整性，請只開啟自己的備份。完成後請保留原資料直至核對無誤。
+- 在設定檢查更新。儲存所有修改並關閉其他分頁後才選「立即更新」。首次升級至含此按鈕的版本，需先連線開啟一次，再關閉所有舊分頁及主畫面 App，重新開啟。
+- 2027 年採用已核實輪值資料。跨日統計按開始日入帳，Special Duty 的天數與時數分列，賺取及扣減 Time-off 分開統計。
+
+## 本機驗證
+
+建議 Node.js 24.12 或以上及 npm。執行 `npm ci`，再執行 `npm run validate:all`。此命令隔離建置、型別檢查、所有 validate 系列腳本及伺服器測試，毋須部署。可用 `FIREMAN_TEST_REPORT` 指定 JSON 報告的新檔案路徑。舊版獨立腳本可能更新 docs 內的歷史結果，請優先使用整合命令。
+
+如已安裝 Chrome 和 Playwright，可用 `npm run validate:all -- --browser` 加入本機模擬資料的瀏覽器測試。Playwright 亦可經 `PLAYWRIGHT_MODULE` 指向其 index.mjs 絕對路徑。實體裝置驗收另行安排 iPhone 17 AlarmKit 與 iPhone 12 mini iOS 18，暫緩 Android 實機。
+
+本機預覽可執行 `npm run build` 和 `npm run preview -- --port 4175`。
+
+---
+
+## 歷史文件
+
+下列各階段描述及推播部署步驟僅供追溯。現行 PWA 功能狀態以本頁頂部為準。
+
+### Phase 5
 
 - [Phase 5 checklist](docs/phase-5-checklist.md)
 - [完成報告、規則與人工驗證清單](docs/phase-5.md)
@@ -11,7 +33,7 @@
 啟動：`npm run build` 後 `npm run preview -- --port 4175`。
 回歸：`npm run validate`、`npm run validate:phase2`、`npm run validate:phase3`、`npm run validate:phase4`、`npm run validate:phase5`。
 
-以下保留先前階段紀錄，以 Phase 5 報告為目前狀態。
+以下保留先前階段紀錄。
 
 ---
 
@@ -159,7 +181,3 @@ PWA 可用 Web Push 在 iPhone 鎖屏顯示上班提醒。從 Safari 將網站�
 6. 分享前先在自己的 iPhone 設一筆幾分鐘後的上班提醒，確認畫面顯示已同步，鎖屏等候，並確認點按通知能開啟當值日期。
 
 Cloudflare 版本與 Node.js 自架版本各自維護推播訂閱。更換部署網址時，既有 PWA 的本機資料和推播訂閱不會跟隨到新網址。
-
-## GitHub checkout
-
-Run `npm ci` and `npm run build` from the repository root. Run `npx cap sync ios` before opening the Xcode project to regenerate the native web assets. The bundled schedule and holiday JSON files are included. To regenerate the baseline via `scripts/extract-baseline.py`, supply the original rota PDF locally at `src/data/baseline/2027/source.pdf`.

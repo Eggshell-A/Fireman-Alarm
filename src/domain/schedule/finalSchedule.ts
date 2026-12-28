@@ -162,3 +162,22 @@ export class FinalScheduleResolver {
   return conflicts;
  }
 }
+
+// Normal days need only local operations. Daily credits may consult several
+// sessions and continuous work can be split by leave on another day.
+export function resolveScheduleDays(resolver:FinalScheduleResolver,dates:readonly DateKey[],profile:UserProfile,ops:readonly ManualOverride[]){
+ const byDate=new Map<DateKey,ManualOverride[]>();
+ const active=ops.filter(isActive);
+ for(const op of active){
+  for(const date of affectedDates(op)){
+   const items=byDate.get(date);
+   if(items)items.push(op);else byDate.set(date,[op]);
+  }
+ }
+ return dates.map(date=>{
+  const local=byDate.get(date)??[];
+  const linked=local.some(o=>(o.type==='time-off'&&o.dailyRange)||
+   (o.type==='special-duty'&&o.pattern!=='daily'&&o.endDate&&o.endDate!==o.date));
+  return resolver.resolve(date,profile,linked?active:local);
+ });
+}

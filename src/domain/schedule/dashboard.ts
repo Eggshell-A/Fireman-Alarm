@@ -2,12 +2,12 @@ import {vacationWindow} from './vacation';
 import type {AlarmConfig,DateKey,FinalScheduleResolution,ManualOverride,UserProfile} from '../types';
 import type {FinalScheduleResolver} from './finalSchedule';
 import type {OperationSnapshot} from './modification';
-import {isActive,affectedDates} from './finalSchedule';
+import {isActive,affectedDates,resolveScheduleDays} from './finalSchedule';
 import {alarmDescription,detectDoubleRota,matchedRotaLabels,operationLabels} from './calendarView';
 import {addDays,atHongKong,DUTY_START} from '../clock';
 import {hongKongToday} from './calendarView';
 import {operationRuleIssues} from './cycle';
-import {activeTimeOffs,formatDuration,isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
+import {specialDutyMinutes,activeTimeOffs,formatDuration,isRotaSwapOrigin,countedTimeOffMinutes,timeOffPurpose,workInterval} from './work';
 import type {WorkItem} from '../types';
 import {getEffectiveAlarmOccurrences} from '../alarmRuntime/occurrences';
 import type {RuntimeRecord} from '../alarmRuntime/types';
@@ -22,7 +22,7 @@ export interface DashboardModel {
  todayState?:FinalScheduleResolution;tomorrowState?:FinalScheduleResolution;
  todayReasons:string[];tomorrowReasons:string[];currentDutyStatus?:DutyOccurrence;
  nextFutureDuty?:DutyOccurrence;upcomingDuty?:DutyOccurrence;
- nextActualWork?:{instant:number;items:WorkItem[]};
+ nextActualWork?:{instant:number;items:WorkItem[];scheduleDate:DateKey};
  countdown?:{minutes:number;target:DutyOccurrence};countdownEnabled:boolean;
  nextImportantEvent?:ImportantEvent;nextRota?:ReturnType<typeof nextRotaOccurrence>;nextDoubleRota?:DoubleRotaGroup;
  nextAlarm?:AlarmOccurrence;globallyPaused:boolean;alarmWarning?:string;monthly?:ScheduleStatistics;
@@ -36,7 +36,25 @@ export function dutyOccurrence(r:FinalScheduleResolution):DutyOccurrence{
 /** Only actual Final Off dates with a retained rota entitlement or a CR destination count. */
 export function countsAsOffDay(r:FinalScheduleResolution){return r.finalDutyState==='Off'&&!r.effectiveWorkItems.length;}
 export function actualRotaOff(r:FinalScheduleResolution){return countsAsOffDay(r)&&!isRotaSwapOrigin(r)&&(r.rotaMatch.length>0||r.appliedOverrides.some(o=>o.type==='rota-swap'&&o.newRotaOffDate===r.date));}
-export function getNextActualWork(days:FinalScheduleResolution[],now:number){const items=[...new Map(days.flatMap(d=>d.effectiveWorkItems).map(w=>[w.id,w])).values()].filter(w=>workInterval(w).start>now).sort((a,b)=>workInterval(a).start-workInterval(b).start||a.id.localeCompare(b.id));if(!items.length)return;const instant=workInterval(items[0]).start;return {instant,items:items.filter(w=>workInterval(w).start===instant)};}
+export function getNextActualWork(days:FinalScheduleResolution[],now:number){
+ // A post-midnight Vacation fragment still belongs to the original roster day.
+ // Keep its source row when de-duplicating repeated continuous shifts.
+ const owners=new Map<string,{item:WorkItem;scheduleDate:DateKey}>();
+ for(const day of days)for(const item of day.effectiveWorkItems){
+  if(!owners.has(item.id)||day.date===item.date)owners.set(item.id,{item,scheduleDate:day.date});
+ }
+ let instant=Infinity;
+ const items:WorkItem[]=[];
+ for(const {item} of owners.values()){
+  const {start}=workInterval(item);
+  if(start<=now||start>instant)continue;
+  if(start<instant){instant=start;items.length=0;}
+  items.push(item);
+ }
+ if(!items.length)return;
+ items.sort((a,b)=>a.id.localeCompare(b.id));
+ return {instant,scheduleDate:owners.get(items[0].id)!.scheduleDate,items};
+}
 export function doubleRotaGroups(days:FinalScheduleResolution[]):DoubleRotaGroup[]{
  const pairs=detectDoubleRota(days),seen=new Set<DateKey>(),groups:DoubleRotaGroup[]=[];
  for(const start of [...pairs.keys()].sort()){
@@ -72,13 +90,14 @@ export function countsAsDutyDay(day:FinalScheduleResolution){
 export function countsSpecialDuty(op:Extract<ManualOverride,{type:'special-duty'}>,byDate:ReadonlyMap<string,FinalScheduleResolution>){
  return affectedDates(op).some(date=>byDate.get(date)?.effectiveWorkItems.some(work=>work.kind==='specialDuty'&&work.sourceOperationId===op.id));
 }
-export interface ScheduleStatistics extends MonthlySummary {specialDutyCount:number;alarmOffCount:number;dsoaCount:number;dsoaMinutes:number;timeOffCount:number;timeOffMinutes:number;claimTimeOffCount:number;claimTimeOffMinutes:number;vacationCount:number;vacationHours:number;sickLeaveCount:number}
+export interface ScheduleStatistics extends MonthlySummary {specialDutyCount:number;specialDutyDays:number;specialDutyMinutes:number;alarmOffCount:number;dsoaCount:number;dsoaMinutes:number;timeOffCount:number;timeOffMinutes:number;claimTimeOffCount:number;claimTimeOffMinutes:number;vacationCount:number;vacationHours:number;sickLeaveCount:number}
 /** All selectors receive the full confirmed schedule, so cross-range operations remain one event. */
 export function rangeScheduleSummary(days:FinalScheduleResolution[],ops:ManualOverride[],start:string,end:string,groups=doubleRotaGroups(days)):ScheduleStatistics{
  const within=(date:string)=>date>=start&&date<=end,subset=days.filter(d=>within(d.date));
  const byDate=new Map(days.map(d=>[d.date,d]));const active=effectiveOperations(days,ops);
  const timeOff=active.filter((o):o is Extract<ManualOverride,{type:'time-off'}>=>o.type==='time-off'&&within(o.date));
  const vacations=active.filter((o):o is Extract<ManualOverride,{type:'vacation'}>=>o.type==='vacation'&&within(o.date));
+ const specials=active.filter((o):o is Extract<ManualOverride,{type:'special-duty'}>=>o.type==='special-duty'&&within(o.date)&&countsSpecialDuty(o,byDate));
  const earned=timeOff.filter(o=>timeOffPurpose(o)==='earn');
  const used=timeOff.filter(o=>timeOffPurpose(o)==='use');
  const minutes=(records:typeof timeOff)=>records.reduce((total,record)=>total+countedTimeOffMinutes(record),0);
@@ -86,7 +105,9 @@ export function rangeScheduleSummary(days:FinalScheduleResolution[],ops:ManualOv
  rotaCount:subset.filter(actualRotaOff).length,doubleRotaCount:groups.filter(g=>within(g.start)).length,
  cdCount:active.filter(o=>o.type==='change-duty'&&within(o.sourceDate)&&byDate.get(o.sourceDate)?.finalDutyState==='Off').length,
  swapCount:active.filter(o=>o.type==='rota-swap'&&within(o.newRotaOffDate)&&byDate.get(o.newRotaOffDate)?.finalDutyState==='Off').length,
- specialDutyCount:active.filter(o=>o.type==='special-duty'&&within(o.date)&&countsSpecialDuty(o,byDate)).length,
+ specialDutyCount:specials.length,
+ specialDutyDays:specials.reduce((sum,o)=>sum+(o.recordUnit==='days'?affectedDates(o).length:0),0),
+ specialDutyMinutes:specials.reduce((sum,o)=>sum+(o.recordUnit==='days'?0:specialDutyMinutes(o)),0),
  alarmOffCount:subset.filter(d=>d.alarmSuppressed&&d.appliedOverrides.some(o=>o.type==='alarm-off'&&active.some(a=>a.id===o.id))).length,
  dsoaCount:active.filter(o=>o.type==='dsoa'&&within(o.date)).length,
  dsoaMinutes:active.filter((o):o is Extract<ManualOverride,{type:'dsoa'}>=>o.type==='dsoa'&&within(o.date)).reduce((n,o)=>n+Math.round((atHongKong(o.endNextDay?addDays(o.date,1):o.date,o.endTime)-atHongKong(o.date,o.startTime))/60000),0),
@@ -113,21 +134,21 @@ export function importantEvents(days:FinalScheduleResolution[],ops:ManualOverrid
  for(const op of effectiveOperations(days,ops)){if(op.type==='alarm-off')continue;for(const date of affectedDates(op))add(date,operationLabels[op.type]);}
  return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
-export function buildDashboard(resolver:FinalScheduleResolver,s:OperationSnapshot,knownDates:readonly DateKey[],now:number,records:RuntimeRecord[]=[]):DashboardModel{
+export function buildDashboard(resolver:FinalScheduleResolver,s:OperationSnapshot,knownDates:readonly DateKey[],now:number,records:RuntimeRecord[]=[],view?:{days:FinalScheduleResolution[];web:boolean}):DashboardModel{
  const today=hongKongToday(new Date(now)),tomorrow=addDays(today,1),supported=knownDates.includes(today),sourceEnd=[...knownDates].sort().at(-1);
  const globallyPaused=s.profile.globalAlarmState?.globallyPaused===true;
- const empty:DashboardModel={globallyPaused,today,tomorrow,supported,sourceEnd,todayReasons:[],tomorrowReasons:[],countdownEnabled:s.profile.countdownEnabled!==false,legacyWarnings:[]};
+ const empty:DashboardModel={globallyPaused,today,tomorrow,supported,sourceEnd,todayReasons:[],tomorrowReasons:[],countdownEnabled:!view?.web&&s.profile.countdownEnabled!==false,legacyWarnings:[]};
  if(!supported)return empty;
  // One bounded batch; no inferred dates outside the provider's confirmed source.
- const days=knownDates.map(date=>resolver.resolve(date,s.profile,s.overrides)).sort((a,b)=>a.date.localeCompare(b.date));
+ const days=view?.days??resolveScheduleDays(resolver,knownDates,s.profile,s.overrides).sort((a,b)=>a.date.localeCompare(b.date));
  const groups=doubleRotaGroups(days),todayState=days.find(d=>d.date===today)!,tomorrowState=days.find(d=>d.date===tomorrow);
  const duties=days.filter(d=>d.finalDutyState==='Duty').map(dutyOccurrence);
  const nextActualWork=getNextActualWork(days,now);
  const currentDutyStatus=duties.find(d=>d.date===today),nextFutureDuty=duties.find(d=>d.date>today);
- const upcomingDuty=duties.find(d=>d.instant>now),countdownWork=nextActualWork?.items[0],countdownTarget=countdownWork?{date:countdownWork.date,time:countdownWork.startTime,instant:nextActualWork!.instant,special:countdownWork.kind!=='normalDuty'}:undefined,remaining=countdownTarget?countdownTarget.instant-now:0;
- const futureDays=days.filter(d=>d.date>=addDays(today,-1)),nextAlarm=nextAlarmEligibility(futureDays,s.alarms,now,globallyPaused,records);
+ const upcomingDuty=duties.find(d=>d.instant>now),countdownWork=empty.countdownEnabled?nextActualWork?.items[0]:undefined,countdownTarget=countdownWork?{date:countdownWork.date,time:countdownWork.startTime,instant:nextActualWork!.instant,special:countdownWork.kind!=='normalDuty'}:undefined,remaining=countdownTarget?countdownTarget.instant-now:0;
+ const yesterday=addDays(today,-1),nextAlarm=view?undefined:nextAlarmEligibility(days.filter(d=>d.date>=yesterday),s.alarms,now,globallyPaused,records);
  let alarmWarning:string|undefined=globallyPaused?'全部鬧鐘已暫停':undefined;
- if(upcomingDuty&&!globallyPaused){const r=days.find(d=>d.date===upcomingDuty.date)!;if(r.alarmSuppressed)alarmWarning='下一次 Duty 已設定 Alarm Off';else if(!r.specialDutyAlarm&&!s.alarms.some(a=>a.enabled))alarmWarning='下一次 Duty 沒有啟用中的上班鬧鐘';else if(r.specialDutyAlarm&&!alarmDescription(r,s.alarms).alarms.length)alarmWarning='下一次 Special Duty 尚未有可用鬧鐘設定';}
+ if(!view&&upcomingDuty&&!globallyPaused){const r=days.find(d=>d.date===upcomingDuty.date)!;if(r.alarmSuppressed)alarmWarning='下一次 Duty 已設定 Alarm Off';else if(!r.specialDutyAlarm&&!s.alarms.some(a=>a.enabled))alarmWarning='下一次 Duty 沒有啟用中的上班鬧鐘';else if(r.specialDutyAlarm&&!alarmDescription(r,s.alarms).alarms.length)alarmWarning='下一次 Special Duty 尚未有可用鬧鐘設定';}
  const legacyWarnings=s.overrides.filter(isActive).flatMap(o=>operationRuleIssues(o).map(message=>({id:o.id,date:affectedDates(o)[0],message})));
  for(const day of days){
   for(const op of day.appliedOverrides){
@@ -143,7 +164,7 @@ export function buildDashboard(resolver:FinalScheduleResolver,s:OperationSnapsho
  }
  return {...empty,todayState,tomorrowState,todayReasons:statusReasons(todayState,s.profile,groups),tomorrowReasons:statusReasons(tomorrowState,s.profile,groups),currentDutyStatus,nextFutureDuty,upcomingDuty,nextActualWork,
  countdown:countdownTarget&&empty.countdownEnabled&&remaining>0&&remaining<=12*3600000?{minutes:Math.ceil(remaining/60000),target:countdownTarget}:undefined,
- nextImportantEvent:importantEvents(days,s.overrides,groups,today)[0],nextRota:nextRotaOccurrence(days,s.profile,today,groups),nextDoubleRota:groups.find(g=>g.end>=today),nextAlarm,alarmWarning,
+ nextImportantEvent:view?undefined:importantEvents(days,s.overrides,groups,today)[0],nextRota:nextRotaOccurrence(days,s.profile,today,groups),nextDoubleRota:groups.find(g=>g.end>=today),nextAlarm,alarmWarning,
  monthly:monthlyScheduleSummary(days,s.overrides,today.slice(0,7),groups),legacyWarnings};
 }
 export function getWidgetSummary(model:DashboardModel){return {globallyPaused:model.globallyPaused,today:model.today,supported:model.supported,todayState:model.todayState?.finalDutyState,tomorrowState:model.tomorrowState?.finalDutyState,currentDuty:model.currentDutyStatus,nextDuty:model.upcomingDuty,nextAlarm:model.nextAlarm,doubleRotaAlert:model.nextDoubleRota};}

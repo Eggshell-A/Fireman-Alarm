@@ -15,6 +15,13 @@ const schedule=buildWebPushSchedule(finalScheduleResolver,snapshot,now);
 assert.deepEqual(schedule.filter(job=>job.date===date),[{id:`duty-${date}-${atHongKong(date,'08:10')}`,date,at:atHongKong(date,'08:10')}]);
 assert(schedule.every(job=>job.at>now&&job.at<now+28*86400000));
 assert(!JSON.stringify(schedule).includes('Private'));
+// Exercise both edges of the horizon even when these dates are normally Off.
+const horizon=buildWebPushSchedule(finalScheduleResolver,{...snapshot,alarms:[],overrides:
+ ['2027-02-03','2027-02-04'].map(day=>({
+  id:day,type:'special-duty',status:'active',date:parseDateKey(day),startTime:'09:00',endTime:'17:00',endNextDay:false,
+  alarm:{mode:'custom',config:{...alarm,time:'07:00'}}
+ }))},now);
+assert.deepEqual(horizon.map(job=>job.at),[now+27*86400000]);
 for(const type of ['sick-leave','alarm-off'] as const){
  const overrides:ManualOverride[]=[{id:type,type,date,status:'active'}];
  assert(!buildWebPushSchedule(finalScheduleResolver,{...snapshot,overrides},now).some(job=>job.date===date),type);
